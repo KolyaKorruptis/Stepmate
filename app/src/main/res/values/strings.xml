@@ -84,10 +84,6 @@
     <string name="pref_vehicle_filter_summary">Use offline Activity Recognition API to filter out steps detected in a car, bus, or on a bike. Requires Google Play Services.</string>
     <string name="vehicle_filter_unavailable">Activity Recognition is unavailable on this device</string>
     <string name="unit_system">Unit system</string>
-    <string name="day_start_title">Day starts at</string>
-    <string name="day_start_description">Choose when your day begins. Steps taken before this time will count toward the previous day. You might only want to adjust this if you\'re active near midnight and want StepMate to consider the day starting earlier or ending later. Selecting a new day start time will not affect your step data, which is always assigned to a specific date.</string>
-    <string name="day_start_applies_toast">New day start applies from %1$s.</string>
-    <string name="day_start_applies_toast_tomorrow">New day start applies tomorrow at %1$s.</string>
     <string name="date_format">Date format</string>
     <string name="first_day_of_the_week">First day of the week</string>
     <string name="theme">Theme</string>
@@ -193,10 +189,8 @@
     <string name="pause_step_counting">Pause step counting</string>
     <string name="pause_30_minutes">30 minutes</string>
     <string name="pause_1_hour">1 hour</string>
-    <string name="pause_2_hours">2 hours</string>
-    <string name="pause_custom_time">Custom time</string>
+    <string name="pause_3_hours">3 hours</string>
     <string name="pause_indefinitely">Until I resume</string>
-    <string name="resume_at_time">Resume at time</string>
     <string name="step_counting_paused_until">Step counting paused until %s</string>
     <string name="paused_strip_summary">Tap to resume.</string>
     <string name="pref_resume_counting">Resume step counting</string>

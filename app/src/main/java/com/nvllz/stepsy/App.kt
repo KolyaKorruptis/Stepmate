@@ -9,6 +9,5 @@ class App : Application() {
         super.onCreate()
         AppPreferences.init(applicationContext)
         Util.init(applicationContext)
-        Util.refreshDayStartCache()
     }
 }

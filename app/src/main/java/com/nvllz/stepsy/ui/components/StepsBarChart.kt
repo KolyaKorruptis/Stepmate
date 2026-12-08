@@ -63,9 +63,8 @@ fun StepsBarChart(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val pillBase = StepsyTheme.colors.background
     val pillOverlay = StepsyTheme.colors.muted
-    val colors = values.mapIndexed { i, v ->
-        val dim = if (selectedIndex != null && selectedIndex != i) 0.5f else 1f
-        animateColorAsState(StepColors.forSteps(v, goal).copy(alpha = dim), tween(350), label = "c").value
+    val colors = values.map { v ->
+        animateColorAsState(StepColors.forSteps(v, goal), tween(350), label = "c").value
     }
 
     val measurer = rememberTextMeasurer()

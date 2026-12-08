@@ -22,7 +22,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.ResultReceiver
-import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import android.util.Log
@@ -74,7 +73,6 @@ internal class MotionService : Service() {
         startService()
 
         handler.post {
-            Util.refreshDayStartCache()
             MidnightResetReceiver.scheduleNextMidnightAlarm(this@MotionService)
             checkForExistingTimedPause()
 
@@ -422,7 +420,6 @@ internal class MotionService : Service() {
                     return
                 }
                 "UPDATE_NOTIFICATION" -> {
-                    Util.refreshDayStartCache()
                     MidnightResetReceiver.scheduleNextMidnightAlarm(this@MotionService)
                     refreshCachedSettings(force = true)
 

@@ -22,7 +22,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -38,7 +37,6 @@ import java.util.Calendar
 fun PauseStepCountingDialog(
     onDismiss: () -> Unit,
     onPauseForMinutes: (Int) -> Unit,
-    onCustomTime: () -> Unit,
     onPauseIndefinitely: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -68,8 +66,8 @@ fun PauseStepCountingDialog(
                 }
             }
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                PauseCard(stringResource(R.string.pause_2_hours), resumeAt(120), Modifier.weight(1f).fillMaxHeight()) {
-                    onPauseForMinutes(120)
+                PauseCard(stringResource(R.string.pause_3_hours), resumeAt(180), Modifier.weight(1f).fillMaxHeight()) {
+                    onPauseForMinutes(180)
                 }
                 PauseCard(
                     "",
@@ -79,9 +77,6 @@ fun PauseStepCountingDialog(
                 ) {
                     onPauseIndefinitely()
                 }
-            }
-            PauseCard(stringResource(R.string.pause_custom_time), "", Modifier.fillMaxWidth()) {
-                onCustomTime()
             }
         }
     }

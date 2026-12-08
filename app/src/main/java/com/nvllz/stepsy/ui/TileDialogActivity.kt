@@ -7,23 +7,15 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.ui.components.PauseStepCountingDialog
-import com.nvllz.stepsy.ui.components.TimePickerDialog
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.TimedPauseManager
 import com.nvllz.stepsy.util.Util
-import kotlinx.coroutines.delay
-import java.util.Calendar
 
 class TileDialogActivity : AppCompatActivity() {
 
@@ -39,7 +31,6 @@ class TileDialogActivity : AppCompatActivity() {
                     onDismiss = { finish() },
                     onPauseForMinutes = { pauseForDuration(it) },
                     onPauseIndefinitely = { pauseIndefinitely() },
-                    onPauseUntil = { hour, minute, now -> pauseUntil(hour, minute, now) },
                 )
             }
         }
@@ -50,62 +41,16 @@ class TileDialogActivity : AppCompatActivity() {
         onDismiss: () -> Unit,
         onPauseForMinutes: (Int) -> Unit,
         onPauseIndefinitely: () -> Unit,
-        onPauseUntil: (hour: Int, minute: Int, now: Calendar) -> Unit,
     ) {
-        var showCustomTime by rememberSaveable { mutableStateOf(false) }
-        var customNowMillis by rememberSaveable { mutableStateOf(0L) }
-        var pauseDialogVisible by remember { mutableStateOf(true) }
-
-        LaunchedEffect(showCustomTime) {
-            if (showCustomTime) {
-                delay(250)
-                pauseDialogVisible = false
-            }
-        }
-
-        if (showCustomTime) {
-            val now = remember(customNowMillis) {
-                Calendar.getInstance().apply { timeInMillis = customNowMillis }
-            }
-            TimePickerDialog(
-                title = stringResource(R.string.resume_at_time),
-                initialHour = now.get(Calendar.HOUR_OF_DAY),
-                initialMinute = (now.get(Calendar.MINUTE) + 1).coerceAtMost(59),
-                onConfirm = { hour, minute -> onPauseUntil(hour, minute, now) },
-                onDismiss = onDismiss,
-            )
-        }
-
-        if (pauseDialogVisible) {
-            PauseStepCountingDialog(
-                onDismiss = onDismiss,
-                onPauseForMinutes = onPauseForMinutes,
-                onCustomTime = {
-                    customNowMillis = System.currentTimeMillis()
-                    showCustomTime = true
-                },
-                onPauseIndefinitely = onPauseIndefinitely,
-            )
-        }
+        PauseStepCountingDialog(
+            onDismiss = onDismiss,
+            onPauseForMinutes = onPauseForMinutes,
+            onPauseIndefinitely = onPauseIndefinitely,
+        )
     }
 
-    private fun pauseUntil(hour: Int, minute: Int, now: Calendar) {
-        val resumeTime = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (before(now)) add(Calendar.DAY_OF_MONTH, 1)
-        }
-        val durationMinutes =
-            ((resumeTime.timeInMillis - now.timeInMillis + 59_999L) / 60_000L).toInt()
-                .coerceAtLeast(1)
-        pauseForDuration(durationMinutes, resumeTime.timeInMillis)
-    }
-
-    private fun pauseForDuration(durationMinutes: Int, specificEndTime: Long = 0L) {
-        val endTime = if (specificEndTime > 0L) specificEndTime
-        else System.currentTimeMillis() + durationMinutes * 60_000L
+    private fun pauseForDuration(durationMinutes: Int) {
+        val endTime = System.currentTimeMillis() + durationMinutes * 60_000L
 
         Intent(applicationContext, MotionService::class.java).also {
             it.action = MotionService.ACTION_PAUSE_COUNTING

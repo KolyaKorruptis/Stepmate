@@ -14,7 +14,6 @@ class MidnightResetReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Log.d(TAG, "MidnightResetReceiver triggered")
 
-        Util.refreshDayStartCache()
 
         val serviceIntent = Intent(context, MotionService::class.java).apply {
             putExtra("FORCE_UPDATE", true)

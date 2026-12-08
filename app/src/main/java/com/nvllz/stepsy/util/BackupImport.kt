@@ -380,9 +380,7 @@ internal object BackupImport {
                 AppPreferences.dataStore.edit { prefs ->
                     val keys = prefs.asMap().keys.filter { it.name !in AppPreferences.EXPORT_EXCLUDED_KEYS }
                     for (key in keys) prefs.remove(key)
-                    prefs.remove(AppPreferences.PreferenceKeys.DAY_START_PREV_HOUR)
-                    prefs.remove(AppPreferences.PreferenceKeys.DAY_START_SWITCH_MS)
-                    for (setting in parsed.settings) {
+                    for (setting in parsed.settings.filter { it.key in AppPreferences.KNOWN_KEYS }) {
                         when (setting.type) {
                             "bool" -> prefs[booleanPreferencesKey(setting.key)] = setting.value as Boolean
                             "int" -> prefs[intPreferencesKey(setting.key)] = setting.value as Int
@@ -416,7 +414,6 @@ internal object BackupImport {
         todayStepsFor: (String) -> Int,
         repushService: Boolean,
     ): Result {
-        Util.refreshDayStartCache()
         MidnightResetReceiver.scheduleNextMidnightAlarm(ctx)
 
         val today = Util.todayDateString()
@@ -527,11 +524,6 @@ internal object BackupImport {
                 if (key == null || type == null || value == null) continue
                 if (key.length > SETTINGS_KEY_MAX_LENGTH || !SETTINGS_KEY_REGEX.matches(key)) continue
                 if (key in AppPreferences.EXPORT_EXCLUDED_KEYS) continue
-                if (key == AppPreferences.PreferenceKeys.DAY_START_HOUR.name &&
-                    !(type == "int" && value is Int && value in Util.DAY_START_PRESETS)) {
-                    parsed.failed++
-                    continue
-                }
                 if (type == "float" && value is Double && !value.isFinite()) {
                     parsed.failed++
                     continue
