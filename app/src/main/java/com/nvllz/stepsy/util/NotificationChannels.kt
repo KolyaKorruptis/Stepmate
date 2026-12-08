@@ -12,45 +12,10 @@ import com.nvllz.stepsy.R
 import com.nvllz.stepsy.service.MotionService
 
 object NotificationChannels {
-    const val GOAL = "daily_goal_notifications"
-    const val REMINDERS = "encouraging_reminders"
-    const val MILESTONE = "com.nvllz.stepsy.MILESTONE_CHANNEL_ID"
 
     val LIVE: String get() = MotionService.STEP_CHANNEL_ID
 
     val LIVE_UPDATE: String get() = MotionService.LIVE_UPDATE_CHANNEL_ID
-
-    fun ensureAll(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        val ctx = context.applicationContext
-        val existingGoal = nm.getNotificationChannel(GOAL)
-
-        nm.createNotificationChannel(
-            NotificationChannel(
-                GOAL,
-                ctx.getString(R.string.records_goal_reached),
-                NotificationManager.IMPORTANCE_HIGH,
-            ).apply { description = ctx.getString(R.string.channel_goal_desc) },
-        )
-
-        val existingReminders = nm.getNotificationChannel(REMINDERS)
-        val importance = existingReminders?.importance ?: run {
-            val inherited = existingGoal?.importance
-            if (inherited != null && inherited < NotificationManager.IMPORTANCE_DEFAULT) {
-                inherited
-            } else {
-                NotificationManager.IMPORTANCE_DEFAULT
-            }
-        }
-        nm.createNotificationChannel(
-            NotificationChannel(
-                REMINDERS,
-                ctx.getString(R.string.channel_reminders_name),
-                importance,
-            ).apply { description = ctx.getString(R.string.channel_reminders_desc) },
-        )
-    }
 
     fun isBlocked(context: Context, channelId: String): Boolean {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return true
@@ -60,7 +25,6 @@ object NotificationChannels {
     }
 
     fun open(context: Context, channelId: String) {
-        ensureAll(context)
         val app = context.applicationContext
         val candidates = if (!NotificationManagerCompat.from(app).areNotificationsEnabled()) {
             listOf(

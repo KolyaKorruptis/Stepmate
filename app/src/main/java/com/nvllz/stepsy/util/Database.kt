@@ -61,11 +61,6 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
         }
     }
 
-    internal fun totalStepsExcluding(excludeDate: String): Long {
-        val result = querySingle(arrayOf("sum(stepsy)"), "date <> ?", arrayOf(excludeDate))
-        return (result as? Long) ?: 0L
-    }
-
     internal fun getEntries(minDate: String?, maxDate: String?): List<Entry> {
         val entries = mutableListOf<Entry>()
         val cursor = readableDatabase.query(
@@ -102,170 +97,10 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
         return rows
     }
 
-    internal class DayPartRow(val date: String, val parts: IntArray)
-
-    internal fun loadDayParts(minDate: String, maxDate: String): List<DayPartRow> {
-        val per = SLOT_COUNT / 4
-        val sums = (0..3).joinToString(", ") { "SUM(CASE WHEN slot / $per = $it THEN steps ELSE 0 END)" }
-        val rows = ArrayList<DayPartRow>()
-        readableDatabase.rawQuery(
-            "SELECT date, $sums, SUM(steps) FROM $SLOTS_TABLE WHERE date >= ? AND date <= ? GROUP BY date ORDER BY date ASC",
-            arrayOf(minDate, maxDate),
-        ).use { c ->
-            while (c.moveToNext()) rows.add(DayPartRow(c.getString(0), IntArray(5) { c.getInt(it + 1) }))
-        }
-        return rows
-    }
-
-    internal fun loadSlots(date: String): IntArray {
-        val slots = IntArray(SLOT_COUNT)
-        val cursor = readableDatabase.query(
-            SLOTS_TABLE, arrayOf("slot", "steps"), "date = ?", arrayOf(date), null, null, null
-        )
-        while (cursor.moveToNext()) {
-            val slot = cursor.getInt(0)
-            if (slot in 0 until SLOT_COUNT) slots[slot] = cursor.getInt(1)
-        }
-        cursor.close()
-        return slots
-    }
-
-    internal fun saveSlots(date: String, slots: IntArray, dirtyMask: Long) {
-        writableDatabase.transaction {
-            for (slot in 0 until SLOT_COUNT) {
-                if ((dirtyMask and (1L shl slot)) == 0L) continue
-                val steps = slots[slot]
-                if (steps > 0) {
-                    val values = ContentValues().apply {
-                        put("date", date)
-                        put("slot", slot)
-                        put("steps", steps)
-                    }
-                    insertWithOnConflict(SLOTS_TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE)
-                } else {
-                    delete(SLOTS_TABLE, "date = ? AND slot = ?", arrayOf(date, slot.toString()))
-                }
-            }
-        }
-        touch(date)
-    }
-
-    internal fun addAdjust(date: String, minute: Int, delta: Int) {
-        val values = ContentValues().apply {
-            put("date", date)
-            put("minute", minute)
-            put("delta", delta)
-        }
-        writableDatabase.insertOrThrow(ADJUST_TABLE, null, values)
-        touch(date)
-    }
-
-    internal fun hasSlots(date: String): Boolean {
-        val cursor = readableDatabase.rawQuery(
-            "SELECT 1 FROM $SLOTS_TABLE WHERE date = ? LIMIT 1", arrayOf(date)
-        )
-        val exists = cursor.moveToFirst()
-        cursor.close()
-        return exists
-    }
-
-    internal fun firstHourlyDate(): String? {
-        val cursor = readableDatabase.rawQuery(
-            "SELECT MIN(date) FROM $SLOTS_TABLE", emptyArray()
-        )
-        val value = if (cursor.moveToFirst()) cursor.getString(0) else null
-        cursor.close()
-        return value
-    }
-
-    internal fun loadAdjust(date: String): List<Adjustment> {
-        val adjustments = mutableListOf<Adjustment>()
-        val cursor = readableDatabase.query(
-            ADJUST_TABLE, arrayOf("minute", "delta"), "date = ?", arrayOf(date), null, null, "minute ASC"
-        )
-        while (cursor.moveToNext()) {
-            adjustments.add(Adjustment(cursor.getInt(0), cursor.getInt(1)))
-        }
-        cursor.close()
-        return adjustments
-    }
-
-    internal fun loadSlotsRange(minDate: String, maxDate: String): List<SlotDay> {
-        val days = mutableListOf<SlotDay>()
-        var currentDate: String? = null
-        var currentSlots: IntArray? = null
-        val cursor = readableDatabase.query(
-            SLOTS_TABLE, arrayOf("date", "slot", "steps"),
-            "date >= ? AND date <= ?", arrayOf(minDate, maxDate), null, null, "date ASC, slot ASC"
-        )
-        while (cursor.moveToNext()) {
-            val date = cursor.getString(0)
-            if (date != currentDate) {
-                currentSlots?.let { days.add(SlotDay(currentDate!!, it)) }
-                currentDate = date
-                currentSlots = IntArray(SLOT_COUNT)
-            }
-            val slot = cursor.getInt(1)
-            if (slot in 0 until SLOT_COUNT) currentSlots?.set(slot, cursor.getInt(2))
-        }
-        currentSlots?.let { days.add(SlotDay(currentDate!!, it)) }
-        cursor.close()
-        return days
-    }
-
-    internal fun clearDay(date: String) {
-        writableDatabase.transaction {
-            delete(SLOTS_TABLE, "date = ?", arrayOf(date))
-            delete(ADJUST_TABLE, "date = ?", arrayOf(date))
-        }
-        touch(date)
-    }
-
-    internal fun clearAllHourly() {
-        writableDatabase.transaction {
-            delete(SLOTS_TABLE, null, null)
-            delete(ADJUST_TABLE, null, null)
-        }
-        touch(null)
-    }
-
-    internal fun loadSlotsAll(): List<Triple<String, Int, Int>> {
-        val rows = mutableListOf<Triple<String, Int, Int>>()
-        val cursor = readableDatabase.query(
-            SLOTS_TABLE, arrayOf("date", "slot", "steps"),
-            null, null, null, null, "date ASC, slot ASC"
-        )
-        while (cursor.moveToNext()) {
-            rows.add(Triple(cursor.getString(0), cursor.getInt(1), cursor.getInt(2)))
-        }
-        cursor.close()
-        return rows
-    }
-
-    internal fun loadAdjustAll(): List<Triple<String, Int, Int>> {
-        val rows = mutableListOf<Triple<String, Int, Int>>()
-        val cursor = readableDatabase.query(
-            ADJUST_TABLE, arrayOf("date", "minute", "delta"),
-            null, null, null, null, "date ASC, rowid ASC"
-        )
-        while (cursor.moveToNext()) {
-            rows.add(Triple(cursor.getString(0), cursor.getInt(1), cursor.getInt(2)))
-        }
-        cursor.close()
-        return rows
-    }
-
-    internal fun replaceAllFromBackup(
-        entries: List<Pair<String, Int>>,
-        slots: List<Triple<String, Int, Int>>,
-        adjustments: List<Triple<String, Int, Int>>,
-    ) {
+    internal fun replaceAllFromBackup(entries: List<Pair<String, Int>>) {
         val db = writableDatabase
         db.transaction {
             db.compileStatement("DELETE FROM $HISTORY_TABLE").use { it.execute() }
-            db.compileStatement("DELETE FROM $SLOTS_TABLE").use { it.execute() }
-            db.compileStatement("DELETE FROM $ADJUST_TABLE").use { it.execute() }
-
             db.compileStatement(
                 "INSERT OR REPLACE INTO $HISTORY_TABLE (date, stepsy) VALUES (?, ?)"
             ).use { insertHistory ->
@@ -275,41 +110,12 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
                     insertHistory.executeInsert()
                 }
             }
-            db.compileStatement(
-                "INSERT OR REPLACE INTO $SLOTS_TABLE (date, slot, steps) VALUES (?, ?, ?)"
-            ).use { insertSlot ->
-                for ((date, slot, steps) in slots) {
-                    insertSlot.bindString(1, date)
-                    insertSlot.bindLong(2, slot.toLong())
-                    insertSlot.bindLong(3, steps.toLong())
-                    insertSlot.executeInsert()
-                }
-            }
-            db.compileStatement(
-                "INSERT INTO $ADJUST_TABLE (date, minute, delta) VALUES (?, ?, ?)"
-            ).use { insertAdjust ->
-                for ((date, minute, delta) in adjustments) {
-                    insertAdjust.bindString(1, date)
-                    insertAdjust.bindLong(2, minute.toLong())
-                    insertAdjust.bindLong(3, delta.toLong())
-                    insertAdjust.executeInsert()
-                }
-            }
         }
         touch(null)
     }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(DATABASE_CREATE_HISTORY)
-    }
-
-    override fun onOpen(db: SQLiteDatabase) {
-        super.onOpen(db)
-        if (!db.isReadOnly) {
-            db.execSQL(DATABASE_CREATE_SLOTS)
-            db.execSQL(DATABASE_CREATE_ADJUST)
-            db.execSQL(DATABASE_CREATE_ADJUST_DATE)
-        }
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -420,8 +226,6 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
     fun clearAllAndImport(entries: List<Pair<String, Int>>) {
         writableDatabase.transaction {
             execSQL("DELETE FROM $HISTORY_TABLE")
-            execSQL("DELETE FROM $SLOTS_TABLE")
-            execSQL("DELETE FROM $ADJUST_TABLE")
             for ((date, steps) in entries) {
                 val values = ContentValues().apply {
                     put("date", date)
@@ -433,41 +237,15 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
         touch(null)
     }
 
-    internal fun clearAllAndInsert(
-        entries: List<Pair<String, Int>>,
-        slots: Map<String, IntArray>,
-        adjustments: List<Triple<String, Int, Int>>,
-    ) {
+    internal fun clearAllAndInsert(entries: List<Pair<String, Int>>) {
         writableDatabase.transaction {
             execSQL("DELETE FROM $HISTORY_TABLE")
-            execSQL("DELETE FROM $SLOTS_TABLE")
-            execSQL("DELETE FROM $ADJUST_TABLE")
             for ((date, steps) in entries) {
                 val values = ContentValues().apply {
                     put("date", date)
                     put("stepsy", steps)
                 }
                 insertOrThrow(HISTORY_TABLE, null, values)
-            }
-            for ((date, slotArray) in slots) {
-                for (slot in 0 until SLOT_COUNT) {
-                    val steps = slotArray[slot]
-                    if (steps <= 0) continue
-                    val values = ContentValues().apply {
-                        put("date", date)
-                        put("slot", slot)
-                        put("steps", steps)
-                    }
-                    insertWithOnConflict(SLOTS_TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE)
-                }
-            }
-            for ((date, minute, delta) in adjustments) {
-                val values = ContentValues().apply {
-                    put("date", date)
-                    put("minute", minute)
-                    put("delta", delta)
-                }
-                insertOrThrow(ADJUST_TABLE, null, values)
             }
         }
         touch(null)
@@ -479,49 +257,17 @@ internal class Database private constructor(context: Context) : SQLiteOpenHelper
         val steps: Int
     )
 
-    internal class Adjustment(
-        val minute: Int,
-        val delta: Int
-    )
-
-    internal class SlotDay(
-        val date: String,
-        val slots: IntArray
-    )
-
     companion object {
         private const val TAG = "Database"
         private const val DATABASE_NAME = "Stepsy"
         private const val DATABASE_VERSION = 2
-        internal const val SLOT_MINUTES = 60
-        internal const val SLOT_COUNT = 1440 / SLOT_MINUTES
         private const val HISTORY_TABLE = "History"
-        private const val SLOTS_TABLE = "Slots"
-        private const val ADJUST_TABLE = "Adjust"
         private const val DATABASE_CREATE_HISTORY = """
             CREATE TABLE IF NOT EXISTS $HISTORY_TABLE (
                 date TEXT PRIMARY KEY,
                 stepsy INT NOT NULL
             )
         """
-        private const val DATABASE_CREATE_SLOTS = """
-            CREATE TABLE IF NOT EXISTS $SLOTS_TABLE (
-                date TEXT NOT NULL,
-                slot INTEGER NOT NULL,
-                steps INTEGER NOT NULL,
-                PRIMARY KEY(date, slot)
-            ) WITHOUT ROWID
-        """
-        private const val DATABASE_CREATE_ADJUST = """
-            CREATE TABLE IF NOT EXISTS $ADJUST_TABLE (
-                date TEXT NOT NULL,
-                minute INTEGER NOT NULL,
-                delta INTEGER NOT NULL
-            )
-        """
-        private const val DATABASE_CREATE_ADJUST_DATE =
-            "CREATE INDEX IF NOT EXISTS ${ADJUST_TABLE}_date ON $ADJUST_TABLE(date)"
-
         @Volatile private var instance: Database? = null
 
         internal fun getInstance(context: Context): Database {

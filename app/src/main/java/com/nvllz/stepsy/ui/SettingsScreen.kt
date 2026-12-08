@@ -2,7 +2,6 @@ package com.nvllz.stepsy.ui
 
 import android.content.Context
 import android.content.Intent
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +44,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.core.os.LocaleListCompat
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -72,7 +70,6 @@ import com.nvllz.stepsy.util.BackupScheduler
 import com.nvllz.stepsy.util.DebugTools
 import com.nvllz.stepsy.util.MockData
 import com.nvllz.stepsy.util.MockEffort
-import com.nvllz.stepsy.util.MockFocus
 import com.nvllz.stepsy.util.Util
 import com.nvllz.stepsy.util.Util.UnitSystem
 import kotlinx.coroutines.Dispatchers
@@ -102,15 +99,9 @@ fun SettingsScreen(onBack: () -> Unit) {
     val storedFirstDay by prefsState({ AppPreferences.firstDayOfWeekFlow() }, { AppPreferences.firstDayOfWeek })
     val storedDayStartHour by prefsState({ AppPreferences.dayStartHourFlow() }, { AppPreferences.dayStartHour })
     val storedVehicleFilter by prefsState({ AppPreferences.vehicleFilterEnabledFlow() }, { AppPreferences.vehicleFilterEnabled })
-    val storedHourlyBreakdown by prefsState({ AppPreferences.hourlyBreakdownFlow() }, { AppPreferences.hourlyBreakdown })
 
     val imperial = storedUnitSystem == UnitSystem.IMPERIAL
-    val fullBuild = BuildConfig.HAS_PROPRIETARY_LIBRARIES
-    val hasPlayServices = fullBuild && isPlayServicesAvailable(ctx)
-    val languageValue = remember {
-        val locales = AppCompatDelegate.getApplicationLocales()
-        if (locales.isEmpty) "system" else locales[0]?.language ?: "system"
-    }
+    val hasPlayServices = isPlayServicesAvailable(ctx)
 
     val heightUnit = if (imperial) "${stringResource(R.string.unit_ft)}/${stringResource(R.string.unit_in)}"
     else stringResource(R.string.unit_cm)
@@ -132,7 +123,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     val firstDaySummary = labelFromEntries(
         ctx, R.array.weekdays, R.array.weekdays_values, storedFirstDay.toString(),
     )
-    val languageSummary = labelFromEntries(ctx, R.array.language_names, R.array.language_values, languageValue)
     val themeSummary = labelFromEntries(ctx, R.array.theme_entries, R.array.theme_values, storedTheme)
     val aboutSummary = "${stringResource(R.string.about_version)} ${BuildConfig.VERSION_NAME} · GPL-3.0"
 
@@ -143,7 +133,6 @@ fun SettingsScreen(onBack: () -> Unit) {
         entriesZip(ctx, R.array.weekdays, R.array.weekdays_values)
             .map { (value, label) -> value.toInt() to label }
     }
-    val languageOptions = remember(ctx) { entriesZip(ctx, R.array.language_names, R.array.language_values) }
 
     val is24 = android.text.format.DateFormat.is24HourFormat(ctx)
     val dayStartTimeFormat = remember(ctx, is24) {
@@ -159,13 +148,6 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     var activeDialog by remember { mutableStateOf<SettingsDialogState?>(null) }
     val toast = LocalToast.current
-
-    val pushHourlyService: (Boolean) -> Unit = { clear ->
-        ctx.startService(Intent(ctx, MotionService::class.java).apply {
-            action = "UPDATE_NOTIFICATION"
-            if (clear) putExtra("clear_hourly", true)
-        })
-    }
 
     Column(
         Modifier.fillMaxSize().background(StepsyTheme.colors.background).statusBarsPadding(),
@@ -215,11 +197,8 @@ fun SettingsScreen(onBack: () -> Unit) {
                 SwitchSetting(
                     title = stringResource(R.string.pref_vehicle_filter_title),
                     summary = stringResource(
-                        when {
-                            !fullBuild -> R.string.pref_vehicle_filter_summary_foss
-                            !hasPlayServices -> R.string.vehicle_filter_unavailable
-                            else -> R.string.pref_vehicle_filter_summary
-                        },
+                        if (hasPlayServices) R.string.pref_vehicle_filter_summary
+                        else R.string.vehicle_filter_unavailable,
                     ),
                     icon = R.drawable.ic_car,
                     enabled = hasPlayServices,
@@ -229,27 +208,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                             AppPreferences.dataStore.edit { prefs ->
                                 prefs[AppPreferences.PreferenceKeys.VEHICLE_FILTER_ENABLED] = on
                             }
-                        }
-                    },
-                )
-
-                SettingDivider()
-
-                SwitchSetting(
-                    title = stringResource(R.string.hourly_breakdown_title),
-                    summary = stringResource(R.string.hourly_breakdown_summary),
-                    icon = R.drawable.ic_clock_breakdown,
-                    checked = storedHourlyBreakdown,
-                    onCheckedChange = { on ->
-                        if (on) {
-                            scope.launch {
-                                AppPreferences.dataStore.edit { prefs ->
-                                    prefs[AppPreferences.PreferenceKeys.HOURLY_BREAKDOWN] = true
-                                }
-                                pushHourlyService(false)
-                            }
-                        } else {
-                            activeDialog = SettingsDialogState.HourlyOff
                         }
                     },
                 )
@@ -294,15 +252,6 @@ fun SettingsScreen(onBack: () -> Unit) {
             SectionLabel(stringResource(R.string.header_appearance))
 
             SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.app_language),
-                    summary = languageSummary,
-                    icon = R.drawable.ic_language,
-                    onClick = { activeDialog = SettingsDialogState.Language },
-                )
-
-                SettingDivider()
-
                 SettingRow(
                     title = stringResource(R.string.theme),
                     summary = themeSummary,
@@ -539,61 +488,9 @@ fun SettingsScreen(onBack: () -> Unit) {
             onDismiss = { activeDialog = null },
         )
 
-        SettingsDialogState.Language -> ChoiceDialog(
-            title = stringResource(R.string.app_language),
-            options = languageOptions,
-            selected = languageValue,
-            onSelect = { chosen ->
-                activeDialog = null
-                val newLocale = if (chosen == "system") {
-                    LocaleListCompat.getEmptyLocaleList()
-                } else {
-                    LocaleListCompat.create(Locale(chosen))
-                }
-                AppCompatDelegate.setApplicationLocales(newLocale)
-            },
-            onDismiss = { activeDialog = null },
-        )
-
-        SettingsDialogState.HourlyOff -> {
-            var clearHourlyData by remember { mutableStateOf(false) }
-            StepsyDialog(
-                title = stringResource(R.string.hourly_off_confirm_title),
-                onDismiss = { activeDialog = null },
-                confirmText = stringResource(R.string.hourly_off_confirm_action),
-                onConfirm = {
-                    activeDialog = null
-                    scope.launch {
-                        AppPreferences.dataStore.edit { prefs ->
-                            prefs[AppPreferences.PreferenceKeys.HOURLY_BREAKDOWN] = false
-                        }
-                        pushHourlyService(clearHourlyData)
-                    }
-                },
-                dismissText = stringResource(android.R.string.cancel),
-            ) {
-                Text(stringResource(R.string.hourly_off_confirm_message))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp)
-                        .clickable { clearHourlyData = !clearHourlyData },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(
-                        checked = clearHourlyData,
-                        onCheckedChange = { clearHourlyData = it },
-                    )
-                    Text(stringResource(R.string.hourly_off_confirm_clear_data))
-                }
-            }
-        }
-
         SettingsDialogState.MockData -> {
             var mockDays by remember { mutableStateOf(1096) }
-            var mockHourly by remember { mutableStateOf(true) }
             var mockEffort by remember { mutableStateOf(MockEffort.AVERAGE) }
-            var mockFocus by remember { mutableStateOf(MockFocus.BALANCED) }
             StepsyDialog(
                 title = stringResource(R.string.mock_data_title),
                 onDismiss = { activeDialog = null },
@@ -602,7 +499,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     activeDialog = null
                     scope.launch {
                         withContext(Dispatchers.IO) {
-                            MockData.generateAndStore(ctx, mockDays, mockHourly, mockEffort, mockFocus)
+                            MockData.generateAndStore(ctx, mockDays, mockEffort)
                         }
                     }
                 },
@@ -620,15 +517,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                 )
                 PillSelector(
                     options = listOf(
-                        true to stringResource(R.string.mock_data_with_hourly),
-                        false to stringResource(R.string.mock_data_without_hourly),
-                    ),
-                    selected = mockHourly,
-                    onSelect = { mockHourly = it },
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                )
-                PillSelector(
-                    options = listOf(
                         MockEffort.BEGINNER to stringResource(R.string.mock_data_effort_beginner),
                         MockEffort.AVERAGE to stringResource(R.string.mock_data_effort_average),
                         MockEffort.HEAVY to stringResource(R.string.mock_data_effort_heavy),
@@ -637,31 +525,18 @@ fun SettingsScreen(onBack: () -> Unit) {
                     onSelect = { mockEffort = it },
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 )
-                PillSelector(
-                    options = listOf(
-                        MockFocus.BALANCED to stringResource(R.string.mock_data_focus_balanced),
-                        MockFocus.NIGHT to stringResource(R.string.mock_data_focus_night),
-                        MockFocus.MORNING to stringResource(R.string.mock_data_focus_morning),
-                        MockFocus.AFTERNOON to stringResource(R.string.mock_data_focus_afternoon),
-                        MockFocus.EVENING to stringResource(R.string.mock_data_focus_evening),
-                    ),
-                    selected = mockFocus,
-                    onSelect = { mockFocus = it },
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                )
             }
         }
 
         SettingsDialogState.ClearData -> ClearDataDialog(
             onDismiss = { activeDialog = null },
-            onApply = { steps, settings, hourly ->
+            onApply = { steps, settings ->
                 activeDialog = null
                 scope.launch {
                     withContext(Dispatchers.IO) {
                         if (steps) DebugTools.clearAllSteps(ctx)
                         if (settings) DebugTools.clearSettings(ctx)
                     }
-                    if (hourly) pushHourlyService(true)
                 }
             },
         )
@@ -680,16 +555,15 @@ private fun <T> prefsState(flow: () -> Flow<T>, initial: () -> T): State<T> {
 @Composable
 private fun ClearDataDialog(
     onDismiss: () -> Unit,
-    onApply: (steps: Boolean, settings: Boolean, hourly: Boolean) -> Unit,
+    onApply: (steps: Boolean, settings: Boolean) -> Unit,
 ) {
     var steps by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }
-    var hourly by remember { mutableStateOf(false) }
     StepsyDialog(
         title = stringResource(R.string.clear_data_title),
         onDismiss = onDismiss,
         confirmText = stringResource(android.R.string.ok),
-        onConfirm = { onApply(steps, settings, hourly) },
+        onConfirm = { onApply(steps, settings) },
     ) {
         FlowRow(
             modifier = Modifier.padding(vertical = 8.dp),
@@ -698,7 +572,6 @@ private fun ClearDataDialog(
         ) {
             FilterChipLabel(stringResource(R.string.clear_chip_steps), on = steps) { steps = !steps }
             FilterChipLabel(stringResource(R.string.settings), on = settings) { settings = !settings }
-            FilterChipLabel(stringResource(R.string.clear_chip_hourly), on = hourly) { hourly = !hourly }
         }
     }
 }
@@ -837,8 +710,8 @@ private fun NumberField(
 
 private enum class SettingsDialogState {
     HeightMetric, HeightImperial, StepLength, Weight,
-    UnitSystem, DayStartHour, DateFormat, FirstDayOfWeek, Language,
-    HourlyOff, MockData, ClearData,
+    UnitSystem, DayStartHour, DateFormat, FirstDayOfWeek,
+    MockData, ClearData,
 }
 
 internal fun bodyHeightText(cm: Int, imperial: Boolean, unit: String): String = heightDisplay(cm, imperial, unit)

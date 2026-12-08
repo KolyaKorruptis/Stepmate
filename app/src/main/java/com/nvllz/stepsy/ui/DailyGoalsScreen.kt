@@ -85,7 +85,6 @@ import com.nvllz.stepsy.ui.components.fieldColors
 import com.nvllz.stepsy.ui.theme.Chivo
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
-import com.nvllz.stepsy.util.GoalNotificationWorker
 import com.nvllz.stepsy.util.NotificationChannels
 import com.nvllz.stepsy.util.Util
 import com.nvllz.stepsy.util.WidgetManager
@@ -100,15 +99,6 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val goal by prefsState({ AppPreferences.dailyGoalTargetFlow() }, { AppPreferences.dailyGoalTarget })
     val steps by prefsState({ AppPreferences.stepsFlow() }, { AppPreferences.steps })
-    val notify by prefsState({ AppPreferences.dailyGoalNotificationFlow() }, { AppPreferences.dailyGoalNotification })
-    val progress by prefsState(
-        { AppPreferences.dailyGoalNotificationProgressbarFlow() },
-        { AppPreferences.dailyGoalNotificationProgressbar },
-    )
-    val encouraging by prefsState(
-        { AppPreferences.encouragingNotificationsFlow() },
-        { AppPreferences.encouragingNotifications },
-    )
     val live by prefsState({ AppPreferences.liveNotificationFlow() }, { AppPreferences.liveNotification })
 
     var blocked by remember { mutableStateOf(blockedChannels(ctx)) }
@@ -131,49 +121,21 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
     var editingGoal by rememberSaveable { mutableStateOf(false) }
     var choosingProgress by rememberSaveable { mutableStateOf(false) }
     var soundAlerts by rememberSaveable { mutableStateOf(false) }
-    val percentFormat = remember { NumberFormat.getPercentInstance() }
-
-    val initial = remember {
-        val stored = AppPreferences.encouragingThresholds.sorted().map { it.coerceIn(10, 95) }
-        val two = stored.size >= 2
-        val first = (stored.getOrNull(0) ?: 50).coerceIn(10, if (two) 90 else 95)
-        val second = if (two) stored.getOrNull(1)!!.coerceIn(first + 5, 95) else first
-        two to listOf(first, second)
-    }
-    var twoReminders by rememberSaveable { mutableStateOf(initial.first) }
-    var low by rememberSaveable { mutableStateOf(initial.second[0] / 100f) }
-    var high by rememberSaveable { mutableStateOf(initial.second[1] / 100f) }
-
-    fun pushNotification(showProgress: Boolean, target: Int) {
+    fun pushNotification() {
         ctx.startService(Intent(ctx, MotionService::class.java).apply {
             action = "UPDATE_NOTIFICATION"
-            putExtra("show_progressbar", showProgress)
-            putExtra("daily_target", target)
         })
     }
 
     fun openChannel(channel: String) {
-        NotificationChannels.ensureAll(ctx)
         NotificationChannels.open(ctx, channel)
     }
 
     fun setGoal(value: Int) {
         scope.launch {
             AppPreferences.dailyGoalTarget = value
-            pushNotification(progress, value)
+            pushNotification()
             WidgetManager.updateAllWidgets(ctx)
-        }
-    }
-
-    fun commitReminders(lowValue: Float, highValue: Float, two: Boolean) {
-        val values = if (two) {
-            listOf(lowValue.toPercent(), highValue.toPercent())
-        } else {
-            listOf(lowValue.toPercent())
-        }
-        scope.launch {
-            AppPreferences.encouragingThresholds = values.toSet()
-            GoalNotificationWorker.invalidateEncouragingSettings()
         }
     }
 
@@ -186,179 +148,6 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             GoalHero(goal = goal, onEdit = { editingGoal = true }, onPick = ::setGoal)
 
-            AnimatedVisibility(
-                visible = goal > 0,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                Column {
-                    SectionLabel(stringResource(R.string.section_goal_alerts))
-                    SettingGroup {
-                        SwitchSetting(
-                            title = stringResource(R.string.daily_goal_notification),
-                            summary = if (blocked[NotificationChannels.GOAL] == true) {
-                                stringResource(R.string.channel_blocked)
-                            } else {
-                                null
-                            },
-                            icon = R.drawable.ic_speakerphone,
-                            checked = notify,
-                            onCheckedChange = { on ->
-                                if (on && blocked[NotificationChannels.GOAL] == true) {
-                                    openChannel(NotificationChannels.GOAL)
-                                } else {
-                                    scope.launch { AppPreferences.dailyGoalNotification = on }
-                                }
-                            },
-                        )
-                        SettingDivider()
-                        SwitchSetting(
-                            title = stringResource(R.string.encouraging_notifications),
-                            summary = stringResource(
-                                if (blocked[NotificationChannels.REMINDERS] == true) R.string.channel_blocked
-                                else R.string.encouraging_notifications_summary,
-                            ),
-                            icon = R.drawable.ic_notify,
-                            checked = encouraging,
-                            onCheckedChange = { on ->
-                                if (on && blocked[NotificationChannels.REMINDERS] == true) {
-                                    openChannel(NotificationChannels.REMINDERS)
-                                } else {
-                                    scope.launch { AppPreferences.encouragingNotifications = on }
-                                }
-                            },
-                        )
-                        AnimatedVisibility(
-                            visible = encouraging,
-                            enter = fadeIn() + expandVertically(),
-                            exit = fadeOut() + shrinkVertically(),
-                        ) {
-                            Column {
-                                Column(
-                                    Modifier.padding(start = 56.dp, end = 20.dp, top = 14.dp, bottom = 10.dp),
-                                ) {
-                                    PillSelector(
-                                        options = listOf(
-                                            1 to stringResource(R.string.reminders_one),
-                                            2 to stringResource(R.string.reminders_two),
-                                        ),
-                                        selected = if (twoReminders) 2 else 1,
-                                        onSelect = { count ->
-                                            val toTwo = count == 2
-                                            if (toTwo != twoReminders) {
-                                                twoReminders = toTwo
-                                                if (toTwo) {
-                                                    low = 0.50f
-                                                    high = 0.85f
-                                                    commitReminders(low, high, true)
-                                                } else {
-                                                    low = 0.85f
-                                                    high = 0.85f
-                                                    commitReminders(low, high, false)
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier.padding(top = 8.dp),
-                                    )
-                                    AnimatedContent(
-                                        targetState = twoReminders,
-                                        modifier = Modifier.padding(top = 12.dp),
-                                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                                        label = "reminderCount",
-                                    ) { two ->
-                                        val track = MaterialTheme.colorScheme.onSurface
-                                        if (two) {
-                                            RangeSlider(
-                                                value = low..high,
-                                                onValueChange = { range ->
-                                                    if (range.start != low) {
-                                                        low = range.start.coerceAtMost(high - 0.05f)
-                                                    } else {
-                                                        high = range.endInclusive.coerceAtLeast(low + 0.05f)
-                                                    }
-                                                },
-                                                onValueChangeFinished = {
-                                                    commitReminders(low, high, true)
-                                                },
-                                                valueRange = 0.10f..0.95f,
-                                                steps = 16,
-                                                colors = SliderDefaults.colors(
-                                                    thumbColor = track,
-                                                    activeTrackColor = track.copy(alpha = 0.30f),
-                                                    inactiveTrackColor = track.copy(alpha = 0.10f),
-                                                    activeTickColor = track.copy(alpha = 0.30f),
-                                                    inactiveTickColor = track.copy(alpha = 0.10f),
-                                                ),
-                                            )
-                                        } else {
-                                            Slider(
-                                                value = low,
-                                                onValueChange = { low = it },
-                                                onValueChangeFinished = {
-                                                    commitReminders(low, high, false)
-                                                },
-                                                valueRange = 0.10f..0.95f,
-                                                steps = 16,
-                                                colors = SliderDefaults.colors(
-                                                    thumbColor = track,
-                                                    activeTrackColor = track,
-                                                    inactiveTrackColor = track.copy(alpha = 0.12f),
-                                                    activeTickColor = track.copy(alpha = 0.30f),
-                                                    inactiveTickColor = track.copy(alpha = 0.12f),
-                                                ),
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        if (twoReminders) {
-                                            stringResource(
-                                                R.string.reminder_double_summary,
-                                                percentFormat.format(low.toDouble()),
-                                                percentFormat.format(high.toDouble()),
-                                            )
-                                        } else {
-                                            stringResource(
-                                                R.string.reminder_single_summary,
-                                                percentFormat.format(low.toDouble()),
-                                            )
-                                        },
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp,
-                                        color = StepsyTheme.colors.accent.copy(alpha = 0.7f),
-                                        textAlign = TextAlign.Center,
-                                        style = TextStyle(
-                                            lineBreak = LineBreak(
-                                                strictness = LineBreak.Strictness.Default,
-                                                wordBreak = LineBreak.WordBreak.Default,
-                                                strategy = LineBreak.Strategy.Balanced,
-                                            ),
-                                        ),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 4.dp),
-                                    )
-                                }
-                                SettingDivider()
-                                SettingRow(
-                                    title = stringResource(R.string.encouraging_sample),
-                                    icon = R.drawable.ic_notifications_active,
-                                    onClick = {
-                                        if (blocked[NotificationChannels.REMINDERS] == true) {
-                                            openChannel(NotificationChannels.REMINDERS)
-                                        } else {
-                                            GoalNotificationWorker.showEncouragingNotification(
-                                                ctx.applicationContext, goal, steps, demo = true,
-                                            )
-                                        }
-                                    },
-                                    trailing = {},
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
             SectionLabel(stringResource(R.string.section_notifications))
             SettingGroup {
                 SettingRow(
@@ -369,7 +158,6 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
                             liveMode && promotionOff -> R.string.channel_blocked
                             liveMode && blocked[MotionService.LIVE_UPDATE_CHANNEL_ID] == true -> R.string.channel_blocked
                             liveMode -> R.string.live_walk_description
-                            progress -> R.string.live_steps_progress
                             else -> R.string.live_steps_only
                         },
                     ),
@@ -394,9 +182,7 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
                 ) {
                     SettingGroup {
                         val channels = buildList {
-                            add(NotificationChannels.REMINDERS to R.string.channel_reminders_name)
                             add(MotionService.STEP_CHANNEL_ID to R.string.notification_category_steps_day)
-                            add(NotificationChannels.GOAL to R.string.records_goal_reached)
                             if (liveMode) {
                                 add(NotificationChannels.LIVE_UPDATE to R.string.notification_category_live_update)
                             }
@@ -435,40 +221,34 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
     if (choosingProgress) {
         val off = stringResource(R.string.live_notification_off)
         val stepsOnly = stringResource(R.string.live_steps_only)
-        val withProgress = stringResource(R.string.live_steps_progress)
         val liveLabel = stringResource(R.string.live_notification_title)
         ChoiceDialog(
             title = stringResource(R.string.step_notification_title),
             options = buildList {
                 add(0 to off)
                 add(1 to stepsOnly)
-                add(2 to withProgress)
                 if (liveSupported) add(3 to liveLabel)
             },
             selected = when {
                 liveOff -> 0
                 liveMode -> 3
-                progress -> 2
                 else -> 1
             },
             onSelect = { choice ->
                 choosingProgress = false
                 when (choice) {
                     0 -> openChannel(MotionService.STEP_CHANNEL_ID)
-                    1, 2 -> {
-                        val showProgress = choice == 2
+                    1 -> {
                         scope.launch {
                             AppPreferences.liveNotification = false
-                            AppPreferences.dailyGoalNotificationProgressbar = showProgress
-                            pushNotification(showProgress, AppPreferences.dailyGoalTarget)
+                            pushNotification()
                         }
                         if (liveOff) openChannel(MotionService.STEP_CHANNEL_ID)
                     }
                     3 -> {
                         scope.launch {
                             AppPreferences.liveNotification = true
-                            AppPreferences.dailyGoalNotificationProgressbar = false
-                            pushNotification(false, AppPreferences.dailyGoalTarget)
+                            pushNotification()
                         }
                         when {
                             liveOff -> openChannel(MotionService.STEP_CHANNEL_ID)
@@ -492,8 +272,6 @@ private fun <T> prefsState(flow: () -> Flow<T>, initial: () -> T): State<T> {
 
 private fun blockedChannels(ctx: Context): Map<String, Boolean> =
     listOf(
-        NotificationChannels.GOAL,
-        NotificationChannels.REMINDERS,
         MotionService.STEP_CHANNEL_ID,
         MotionService.LIVE_UPDATE_CHANNEL_ID,
     ).associateWith { NotificationChannels.isBlocked(ctx, it) }

@@ -61,14 +61,11 @@ fun StepsBarChart(
     val axis by animateFloatAsState(targetMax, spring(0.6f, Spring.StiffnessLow), label = "axis")
 
     val onSurface = MaterialTheme.colorScheme.onSurface
-    val goalColor = StepsyTheme.colors.goal
     val pillBase = StepsyTheme.colors.background
     val pillOverlay = StepsyTheme.colors.muted
     val colors = values.mapIndexed { i, v ->
-        val met = goal > 0 && v >= goal
         val dim = if (selectedIndex != null && selectedIndex != i) 0.5f else 1f
-        val base = if (met) goalColor else onSurface.copy(alpha = 0.35f)
-        animateColorAsState(base.copy(alpha = base.alpha * dim), tween(350), label = "c").value
+        animateColorAsState(StepColors.forSteps(v, goal).copy(alpha = dim), tween(350), label = "c").value
     }
 
     val measurer = rememberTextMeasurer()
@@ -121,16 +118,7 @@ fun StepsBarChart(
             val h = (a / axis * (base - top) * g).coerceIn(0f, base - top)
             val left = i * slot + (slot - barW) / 2
             val bold = boldIndex == i
-            val metBrush = if (goal > 0 && values[i] >= goal) Brush.verticalGradient(
-                listOf(lerp(goalColor, Color.White, 0.24f), goalColor, lerp(goalColor, Color.Black, 0.16f)),
-                startY = base - h, endY = base,
-            ) else null
-            if (metBrush != null) {
-                drawRoundRect(metBrush, Offset(left, base - h), Size(barW, h),
-                    CornerRadius(minOf(barW / 2, 8.dp.toPx(), h / 2)), alpha = colors[i].alpha)
-            } else {
-                drawRoundRect(colors[i], Offset(left, base - h), Size(barW, h), CornerRadius(minOf(barW / 2, 8.dp.toPx(), h / 2)))
-            }
+            drawRoundRect(colors[i], Offset(left, base - h), Size(barW, h), CornerRadius(minOf(barW / 2, 8.dp.toPx(), h / 2)))
             labels.getOrNull(i)?.takeIf { labelMask[i] }?.let {
                 val st = if (bold) label.copy(fontWeight = FontWeight.SemiBold, color = onSurface) else label
                 val l = measurer.measure(it, st)

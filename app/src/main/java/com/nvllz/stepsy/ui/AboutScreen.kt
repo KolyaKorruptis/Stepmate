@@ -41,10 +41,11 @@ import com.nvllz.stepsy.ui.components.SettingRow
 import com.nvllz.stepsy.ui.theme.Chivo
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 
-private const val URL_REPO = "https://github.com/nvllz/stepsy"
+private const val URL_REPO = "https://github.com/KolyaKorruptis/StepMate"
 private const val URL_RELEASES = "$URL_REPO/releases"
 private const val URL_ISSUES = "$URL_REPO/issues"
-private const val URL_AUTHOR = "https://github.com/nvllz"
+private const val URL_AUTHOR = "https://github.com/KolyaKorruptis"
+private const val URL_BASED_ON = "https://github.com/nvllz/stepsy"
 private const val URL_ORIGINAL = "https://github.com/0xf4b1/motionmate"
 private const val URL_LICENSE = "https://www.gnu.org/licenses/gpl-3.0.html"
 
@@ -116,9 +117,16 @@ fun AboutScreen(onBack: () -> Unit) {
                 SettingDivider()
                 SettingRow(
                     title = stringResource(R.string.about_author),
-                    summary = "nvllz",
+                    summary = "KolyaKorruptis",
                     icon = R.drawable.ic_about_author,
                     onClick = { open(URL_AUTHOR) },
+                )
+                SettingDivider()
+                SettingRow(
+                    title = stringResource(R.string.about_based_on),
+                    summary = stringResource(R.string.about_based_on_summary),
+                    icon = R.drawable.ic_about_fork,
+                    onClick = { open(URL_BASED_ON) },
                 )
                 SettingDivider()
                 SettingRow(

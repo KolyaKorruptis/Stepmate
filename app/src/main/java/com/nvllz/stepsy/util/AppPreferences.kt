@@ -37,24 +37,12 @@ object AppPreferences {
         val DAY_START_SWITCH_MS                  = longPreferencesKey("day_start_switch_ms")
         val APP_VERSION_CODE                     = intPreferencesKey("app_version_code")
         val VEHICLE_FILTER_ENABLED               = booleanPreferencesKey("vehicle_filter_enabled")
-        val HOURLY_BREAKDOWN                     = booleanPreferencesKey("hourly_breakdown")
         val BACKUP_LOCATION_URI                  = stringPreferencesKey("backup_location_uri")
         val BACKUP_FREQUENCY                     = stringPreferencesKey("backup_frequency")
         val BACKUP_RETENTION_COUNT               = intPreferencesKey("backup_retention")
-        val DAILY_GOAL_NOTIFICATION              = booleanPreferencesKey("daily_goal_notification")
         val DAILY_GOAL_TARGET                    = intPreferencesKey("daily_goal_target")
-        val DAILY_GOAL_NOTIFICATION_PROGRESSBAR  = booleanPreferencesKey("daily_goal_notification_progressbar")
         val LIVE_NOTIFICATION                    = booleanPreferencesKey("live_notification")
-        val ENCOURAGING_NOTIFICATIONS            = booleanPreferencesKey("encouraging_notifications")
-        val ENCOURAGING_THRESHOLDS               = stringSetPreferencesKey("encouraging_thresholds")
-        val ENCOURAGING_STATE                    = stringPreferencesKey("encouraging_state")
-        val BASE_TOTAL_STEPS                     = longPreferencesKey("base_total_steps")
-        val LAST_NOTIFIED_MILESTONE              = longPreferencesKey("last_notified_milestone")
-        val MILESTONE_NOTIFICATIONS_ENABLED      = booleanPreferencesKey("milestone_notifications_enabled")
         val IS_PAUSED                            = booleanPreferencesKey("is_paused")
-        val LAST_SEEN_ANNOUNCEMENT_VERSION       = intPreferencesKey("last_seen_announcement_version")
-        val STAR_PROMPT_HANDLED                  = booleanPreferencesKey("star_prompt_handled")
-        val LAST_PROMPT_SHOWN_MS                 = longPreferencesKey("last_prompt_shown_ms")
         val ONBOARDING_COMPLETED                 = booleanPreferencesKey("onboarding_completed")
         val SETUP_CARD_DISMISSED                 = stringSetPreferencesKey("setup_card_dismissed")
     }
@@ -245,14 +233,6 @@ object AppPreferences {
         get() = runBlocking { backupRetentionFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.BACKUP_RETENTION_COUNT] = value } }
 
-    fun dailyGoalNotificationFlow(): Flow<Boolean> = dataStore.data.map {
-        it[PreferenceKeys.DAILY_GOAL_NOTIFICATION] == true
-    }
-
-    var dailyGoalNotification: Boolean
-        get() = runBlocking { dailyGoalNotificationFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.DAILY_GOAL_NOTIFICATION] = value } }
-
     fun dailyGoalTargetFlow(): Flow<Int> = dataStore.data.map {
         it[PreferenceKeys.DAILY_GOAL_TARGET] ?: 10000
     }
@@ -260,14 +240,6 @@ object AppPreferences {
     var dailyGoalTarget: Int
         get() = runBlocking { dailyGoalTargetFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.DAILY_GOAL_TARGET] = value } }
-
-    fun dailyGoalNotificationProgressbarFlow(): Flow<Boolean> = dataStore.data.map {
-        it[PreferenceKeys.DAILY_GOAL_NOTIFICATION_PROGRESSBAR] ?: true
-    }
-
-    var dailyGoalNotificationProgressbar: Boolean
-        get() = runBlocking { dailyGoalNotificationProgressbarFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.DAILY_GOAL_NOTIFICATION_PROGRESSBAR] = value } }
 
     fun liveNotificationFlow(): Flow<Boolean> = dataStore.data.map {
         it[PreferenceKeys.LIVE_NOTIFICATION] ?: false
@@ -277,37 +249,6 @@ object AppPreferences {
         get() = runBlocking { liveNotificationFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.LIVE_NOTIFICATION] = value } }
 
-    fun encouragingNotificationsFlow(): Flow<Boolean> = dataStore.data.map {
-        it[PreferenceKeys.ENCOURAGING_NOTIFICATIONS] ?: true
-    }
-
-    var encouragingNotifications: Boolean
-        get() = runBlocking { encouragingNotificationsFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.ENCOURAGING_NOTIFICATIONS] = value } }
-
-    val defaultEncouragingThresholds: Set<Int> = setOf(85)
-
-    fun encouragingThresholdsFlow(): Flow<Set<Int>> = dataStore.data.map { prefs ->
-        prefs[PreferenceKeys.ENCOURAGING_THRESHOLDS]
-            ?.mapNotNull { it.toIntOrNull() }
-            ?.filter { it in 1..99 }
-            ?.toSet()
-            ?.takeIf { it.isNotEmpty() }
-            ?: defaultEncouragingThresholds
-    }
-
-    var encouragingThresholds: Set<Int>
-        get() = runBlocking { encouragingThresholdsFlow().first() }
-        set(value) = runBlocking {
-            dataStore.edit {
-                it[PreferenceKeys.ENCOURAGING_THRESHOLDS] = value.map { n -> n.toString() }.toSet()
-            }
-        }
-
-    var encouragingState: String
-        get() = runBlocking { dataStore.data.map { it[PreferenceKeys.ENCOURAGING_STATE] ?: "" }.first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.ENCOURAGING_STATE] = value } }
-
     fun vehicleFilterEnabledFlow(): Flow<Boolean> = dataStore.data.map {
         it[PreferenceKeys.VEHICLE_FILTER_ENABLED] ?: true
     }
@@ -315,42 +256,6 @@ object AppPreferences {
     var vehicleFilterEnabled: Boolean
         get() = runBlocking { vehicleFilterEnabledFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.VEHICLE_FILTER_ENABLED] = value } }
-
-    fun hourlyBreakdownFlow(): Flow<Boolean> = dataStore.data.map {
-        it[PreferenceKeys.HOURLY_BREAKDOWN] ?: true
-    }
-
-    var hourlyBreakdown: Boolean
-        get() = runBlocking { hourlyBreakdownFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HOURLY_BREAKDOWN] = value } }
-
-    var baseTotalSteps: Long
-        get() = runBlocking { dataStore.data.map { it[PreferenceKeys.BASE_TOTAL_STEPS] ?: 0L }.first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.BASE_TOTAL_STEPS] = value } }
-
-    var lastNotifiedMilestone: Long
-        get() = runBlocking { dataStore.data.map { it[PreferenceKeys.LAST_NOTIFIED_MILESTONE] ?: 0L }.first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.LAST_NOTIFIED_MILESTONE] = value } }
-
-    var milestoneNotificationsEnabled: Boolean
-        get() = runBlocking { dataStore.data.map {
-            it[PreferenceKeys.MILESTONE_NOTIFICATIONS_ENABLED] ?: true
-        }.first() }
-        set(value) = runBlocking {
-            dataStore.edit { it[PreferenceKeys.MILESTONE_NOTIFICATIONS_ENABLED] = value }
-        }
-
-    var lastSeenAnnouncementVersion: Int
-        get() = runBlocking { dataStore.data.map { it[PreferenceKeys.LAST_SEEN_ANNOUNCEMENT_VERSION] ?: 0 }.first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.LAST_SEEN_ANNOUNCEMENT_VERSION] = value } }
-
-    var starPromptHandled: Boolean
-        get() = runBlocking { dataStore.data.map { it[PreferenceKeys.STAR_PROMPT_HANDLED] ?: false }.first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.STAR_PROMPT_HANDLED] = value } }
-
-    var lastPromptShownMs: Long
-        get() = runBlocking { dataStore.data.map { it[PreferenceKeys.LAST_PROMPT_SHOWN_MS] ?: 0L }.first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.LAST_PROMPT_SHOWN_MS] = value } }
 
     fun onboardingCompletedFlow(): Flow<Boolean> =
         dataStore.data.map { it[PreferenceKeys.ONBOARDING_COMPLETED] ?: true }

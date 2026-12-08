@@ -32,8 +32,6 @@ import com.nvllz.stepsy.R
 import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.service.StepSnapshot
 import com.nvllz.stepsy.service.StepUpdates
-import com.nvllz.stepsy.ui.announcement.AnnouncementManager
-import com.nvllz.stepsy.ui.announcement.AnnouncementSheet
 import com.nvllz.stepsy.ui.components.LocalToast
 import com.nvllz.stepsy.ui.components.ToastHost
 import com.nvllz.stepsy.ui.components.ToastKind
@@ -182,11 +180,7 @@ internal class MainActivity : AppCompatActivity() {
                                 ContextCompat.startForegroundService(ctx, Intent(ctx, MotionService::class.java)
                                     .putExtra("MANUAL_STEP_COUNT_CHANGE", true).putExtra(MotionService.KEY_STEPS, n))
                             },
-                            onOpen = { cls, milestone ->
-                                startActivity(Intent(ctx, cls).apply {
-                                    milestone?.let { putExtra(AchievementsActivity.EXTRA_MILESTONE, it) }
-                                })
-                            },
+                            onOpen = { cls, _ -> startActivity(Intent(ctx, cls)) },
                             stepsBlocked = stepsBlocked,
                             onFixSteps = askSteps,
                         )
@@ -200,16 +194,6 @@ internal class MainActivity : AppCompatActivity() {
                     .navigationBarsPadding()
                     .padding(bottom = 84.dp),
             )
-        }
-
-        var pendingAnnouncement by remember {
-            mutableStateOf(if (onboarding) null else AnnouncementManager.pendingKind(ctx))
-        }
-        pendingAnnouncement?.let { kind ->
-            AnnouncementSheet(kind = kind, onDismiss = {
-                AnnouncementManager.markHandled(kind)
-                pendingAnnouncement = null
-            })
         }
     }
 

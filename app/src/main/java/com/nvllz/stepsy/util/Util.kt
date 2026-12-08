@@ -118,14 +118,6 @@ object Util {
             return calendar
         }
 
-    internal val MILESTONES = listOf(
-        10_000L, 50_000L, 100_000L, 500_000L, 750_000L,
-        1_000_000L, 1_500_000L, 2_000_000L, 3_000_000L,
-        4_000_000L, 5_000_000L, 6_000_000L, 7_000_000L,
-        8_000_000L, 9_000_000L, 10_000_000L, 12_500_000L,
-        15_000_000L, 17_500_000L, 20_000_000L
-    )
-
     internal val GOAL_PRESETS = listOf(0, 5_000, 7_000, 10_000)
 
     internal fun formatSteps(steps: Int): String = if (steps >= 10_000) {

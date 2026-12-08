@@ -221,7 +221,7 @@ fun BackupScreen(onBack: () -> Unit) {
 
     fun promptFullExport() {
         pendingExportFull = true
-        val fileName = "stepsy_${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date())}.json"
+        val fileName = "stepmate_${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date())}.json"
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "application/json"
@@ -235,7 +235,7 @@ fun BackupScreen(onBack: () -> Unit) {
 
     fun promptLegacyExport() {
         pendingExportFull = false
-        val fileName = "stepsy_${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date())}.csv"
+        val fileName = "stepmate_${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(Date())}.csv"
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "text/csv"

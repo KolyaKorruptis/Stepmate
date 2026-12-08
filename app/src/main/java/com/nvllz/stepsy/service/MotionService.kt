@@ -34,7 +34,6 @@ import com.nvllz.stepsy.util.Database
 import com.nvllz.stepsy.util.Util
 import java.util.*
 import com.nvllz.stepsy.util.AppPreferences
-import com.nvllz.stepsy.util.GoalNotificationWorker
 import com.nvllz.stepsy.util.NotificationChannels
 import com.nvllz.stepsy.util.TimedPauseManager
 import com.nvllz.stepsy.util.Util.distanceUnit
@@ -44,25 +43,12 @@ internal class MotionService : Service() {
     private var mTodaysSteps: Int = 0
     private var mLastSteps = -1
     private var mCurrentDate: String = ""
-    private var mCachedDailyTarget: Int = 0
-    private var mCachedShowProgressbar: Boolean = false
     private var receiver: ResultReceiver? = null
     private lateinit var mListener: SensorEventListener
     private lateinit var mNotificationManager: NotificationManager
     private var isCountingPaused = false
-    private var goalReachedToday = false
     private lateinit var activityRecognitionManager: ActivityRecognitionManager
-    private var mBaseTotal: Long = 0L
-    private var mLastNotifiedMilestone: Long = 0L
     private var mCachedVehicleFilter: Boolean = false
-    private var mCachedEncouraging: Boolean = false
-    private var mCachedHourly: Boolean? = null
-    private val mSlots = IntArray(Database.SLOT_COUNT)
-    private var mSlotDirty = 0L
-    private var mSlotWindowStart = 0L
-    private var mSlotWindowEnd = 0L
-    private var mSlotWindowSlot = -1
-    private var mSlotWindowDate = ""
     private var mImportHold = false
     private var mSensorManager: SensorManager? = null
     private var mCachedLive = false
@@ -94,7 +80,6 @@ internal class MotionService : Service() {
 
             mCurrentDate = AppPreferences.date
             mTodaysSteps = AppPreferences.steps
-            mCachedShowProgressbar = AppPreferences.dailyGoalNotificationProgressbar
             isCountingPaused = AppPreferences.isPaused
 
             if (mCurrentDate.isEmpty()) {
@@ -104,17 +89,6 @@ internal class MotionService : Service() {
             }
 
             refreshCachedSettings(force = true)
-            seedSlots()
-            recalcBaseTotal()
-            mLastNotifiedMilestone = AppPreferences.lastNotifiedMilestone
-            if (mLastNotifiedMilestone <= 0L) {
-                mLastNotifiedMilestone = Util.MILESTONES.lastOrNull { it <= mBaseTotal + mTodaysSteps } ?: 0L
-                AppPreferences.lastNotifiedMilestone = mLastNotifiedMilestone
-            }
-
-            goalReachedToday = AppPreferences.dailyGoalNotification
-                    && AppPreferences.dailyGoalTarget > 0
-                    && mTodaysSteps >= AppPreferences.dailyGoalTarget
 
             val sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
                 ?: throw IllegalStateException("Could not get sensor service")
@@ -134,7 +108,7 @@ internal class MotionService : Service() {
                 mSensorManager = sensorManager
                 mListener = object : SensorEventListener {
                     override fun onSensorChanged(event: SensorEvent) {
-                        handleEvent(event.values[0].toInt(), event.timestamp)
+                        handleEvent(event.values[0].toInt())
                     }
 
                     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
@@ -157,7 +131,7 @@ internal class MotionService : Service() {
         handleStepUpdate(delayedTrigger = true)
     }
 
-    private fun handleEvent(value: Int, eventTimestamp: Long) {
+    private fun handleEvent(value: Int) {
         if (!isCountingPaused) {
 
             refreshCachedSettings()
@@ -165,18 +139,6 @@ internal class MotionService : Service() {
             if (mCachedVehicleFilter && activityRecognitionManager.isInVehicle) return
 
             mTodaysSteps += delta
-            if (delta > 0 && mCachedHourly == true) recordSlot(eventTimestamp, delta)
-            checkMilestones()
-
-            val target = mCachedDailyTarget
-            if (target > 0 && mTodaysSteps >= target && !goalReachedToday) {
-                goalReachedToday = true
-                GoalNotificationWorker.showDailyGoalNotification(this, target)
-            }
-
-            if (mCachedEncouraging && !goalReachedToday && target > 0) {
-                GoalNotificationWorker.showEncouragingNotification(this, target, mTodaysSteps)
-            }
 
             handleStepUpdate()
 
@@ -192,9 +154,6 @@ internal class MotionService : Service() {
         val currentTime = System.currentTimeMillis()
         if (force || currentTime - lastPrefReadTime >= dataStoreWriteInterval) {
             mCachedVehicleFilter = AppPreferences.vehicleFilterEnabled
-            mCachedDailyTarget = AppPreferences.dailyGoalTarget
-            mCachedEncouraging = AppPreferences.encouragingNotifications
-            mCachedHourly = AppPreferences.hourlyBreakdown
             lastPrefReadTime = currentTime
 
             val liveWanted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && AppPreferences.liveNotification
@@ -220,7 +179,7 @@ internal class MotionService : Service() {
     }
 
     private fun postStepsNotification() {
-        val notification = createStepsNotification(mCachedShowProgressbar, mCachedDailyTarget).build()
+        val notification = createStepsNotification().build()
         startForeground(FOREGROUND_ID, notification)
         lastNotificationUpdateTime = System.currentTimeMillis()
     }
@@ -243,37 +202,19 @@ internal class MotionService : Service() {
         if (todayStr != mCurrentDate) {
             if (!mImportHold) {
                 Database.getInstance(this).addEntry(mCurrentDate, mTodaysSteps)
-                flushSlots()
             }
 
             lastDbWriteTime = currentTime
 
             val existingSteps = Database.getInstance(this).getSumSteps(todayStr, todayStr)
-            val isNewDay = existingSteps == 0
 
             mTodaysSteps = existingSteps
             mLastSteps = -1
 
-            if (todayStr > mCurrentDate) {
-                if (isNewDay) {
-                    goalReachedToday = false
-                    GoalNotificationWorker.resetEncouragingNotificationFlags()
-                } else {
-                    val target = AppPreferences.dailyGoalTarget
-                    goalReachedToday = target > 0 && mTodaysSteps >= target
-                }
-            } else {
-                val target = AppPreferences.dailyGoalTarget
-                goalReachedToday = target > 0 && mTodaysSteps >= target
-            }
-
             mCurrentDate = todayStr
-            seedSlots()
             AppPreferences.date = mCurrentDate
             AppPreferences.steps = mTodaysSteps
 
-            recalcBaseTotal()
-            checkMilestones()
             lastSharedPrefsWriteTime = currentTime.also { lastDbWriteTime = it }
         }
 
@@ -285,7 +226,6 @@ internal class MotionService : Service() {
         if (currentTime - lastDbWriteTime >= dbWriteInterval || manualStepCountChange) {
             if (!mImportHold) {
                 Database.getInstance(this).addEntry(mCurrentDate, mTodaysSteps)
-                flushSlots()
             }
             lastDbWriteTime = currentTime
         }
@@ -336,29 +276,19 @@ internal class MotionService : Service() {
         }
 
     private fun createStepsNotification(
-        showProgressbar: Boolean = AppPreferences.dailyGoalNotificationProgressbar,
-        dailyTarget: Int = AppPreferences.dailyGoalTarget
-    ): NotificationCompat.Builder {
+): NotificationCompat.Builder {
 
         val formattedSteps = Util.formatSteps(mTodaysSteps)
-        val formattedTarget = Util.formatSteps(dailyTarget)
         val promoted = mCachedLive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA
 
         val stepsPlural = resources.getQuantityString(R.plurals.steps_formatted, mTodaysSteps, formattedSteps)
         val stepsWord = resources.getQuantityString(R.plurals.steps_word, mTodaysSteps)
-        val stepGoalPercentage = (mTodaysSteps.toFloat() / dailyTarget * 100).toInt()
-
-        val notificationTextProgress = formatString(this, R.string.notification_step_goal_progress,
-            Util.stepsToDistance(mTodaysSteps), distanceUnit(), Util.stepsToCalories(mTodaysSteps))
 
         val notificationTitleRaw = formatString(this, R.string.notification_step_count_raw,
             stepsPlural, Util.stepsToDistance(mTodaysSteps), distanceUnit())
 
         val liveDistanceText = String.format(Locale.getDefault(), "%.2f %s",
             Util.stepsToDistance(mTodaysSteps), distanceUnit())
-
-        val notificationTitleProgress = formatString(this, R.string.notification_step_goal_progress_title,
-            formattedSteps, formattedTarget, stepsWord, stepGoalPercentage)
 
         val pausePendingIntent = PendingIntent.getService(
             this, 1,
@@ -381,22 +311,10 @@ internal class MotionService : Service() {
             .setGroup("com.nvllz.stepsy.STEP_GROUP")
             .addAction(R.drawable.ic_notification, getString(R.string.action_pause), pausePendingIntent)
             .apply {
-                if (showProgressbar && dailyTarget > 0) {
-                    val progress = stepGoalPercentage.coerceIn(0, 100)
-                    if (progress < 100) {
-                        setContentTitle(notificationTitleProgress)
-                        setContentText(notificationTextProgress)
-                        setProgress(100, progress, false)
-                    } else {
-                        setContentTitle(notificationTitleRaw)
-                        setContentText(getString(R.string.notification_step_goal_completed))
-                    }
-                } else {
-                    if (promoted) {
-                        setContentTitle("$formattedSteps $stepsWord")
-                        setContentText(liveDistanceText)
-                    } else setContentText(notificationTitleRaw)
-                }
+                if (promoted) {
+                    setContentTitle("$formattedSteps $stepsWord")
+                    setContentText(liveDistanceText)
+                } else setContentText(notificationTitleRaw)
             }
 
         if (promoted) {
@@ -507,29 +425,15 @@ internal class MotionService : Service() {
                     Util.refreshDayStartCache()
                     MidnightResetReceiver.scheduleNextMidnightAlarm(this@MotionService)
                     refreshCachedSettings(force = true)
-                    mCachedShowProgressbar = intent.getBooleanExtra("show_progressbar", mCachedShowProgressbar)
-                    mCachedDailyTarget = intent.getIntExtra("daily_target", mCachedDailyTarget)
-
-                    if (intent.getBooleanExtra("clear_hourly", false)) {
-                        mSlots.fill(0)
-                        mSlotDirty = 0L
-                        invalidateSlotWindow()
-                        runCatching { Database.getInstance(this).clearAllHourly() }
-                            .onFailure { Log.w(TAG, "Failed to clear hourly data", it) }
-                    }
 
                     if (!isCountingPaused) {
-                        val builder = createStepsNotification(mCachedShowProgressbar, mCachedDailyTarget)
+                        val builder = createStepsNotification()
                         startForeground(FOREGROUND_ID, builder.build())
                     }
                     return
                 }
                 ACTION_IMPORT_HOLD -> {
                     mImportHold = intent.getBooleanExtra(EXTRA_IMPORT_HOLD, false)
-                    if (mImportHold) {
-                        mSlotDirty = 0L
-                        invalidateSlotWindow()
-                    }
                     return
                 }
             }
@@ -546,30 +450,14 @@ internal class MotionService : Service() {
                 }
                 AppPreferences.steps = mTodaysSteps
                 AppPreferences.date = mCurrentDate
-                if (it.hasExtra(KEY_STEPS)) {
-                    seedSlots()
-                    mLastNotifiedMilestone = AppPreferences.lastNotifiedMilestone
-                    goalReachedToday = AppPreferences.dailyGoalNotification
-                            && AppPreferences.dailyGoalTarget > 0
-                            && mTodaysSteps >= AppPreferences.dailyGoalTarget
-                }
                 handleStepUpdate()
-                recalcBaseTotal()
-                checkMilestones()
             }
 
             if (it.hasExtra("MANUAL_STEP_COUNT_CHANGE")) {
                 val newSteps = it.getIntExtra(KEY_STEPS, mTodaysSteps)
-                val diff = newSteps - mTodaysSteps
-                if (diff != 0 && mCachedHourly == true) {
-                    val minute = Util.dateAndMinuteFor(System.currentTimeMillis()).second
-                    runCatching { Database.getInstance(this).addAdjust(mCurrentDate, minute, diff) }
-                        .onFailure { Log.w(TAG, "Failed to record hourly adjustment", it) }
-                }
                 mTodaysSteps = newSteps
                 mLastSteps = -1
                 AppPreferences.steps = mTodaysSteps
-                checkMilestones()
                 handleStepUpdate(manualStepCountChange = true)
             }
 
@@ -593,7 +481,7 @@ internal class MotionService : Service() {
                 startForeground(pauseNotificationId, pauseNotification)
             }
         } else {
-            val stepNotification = createStepsNotification(mCachedShowProgressbar, mCachedDailyTarget).build()
+            val stepNotification = createStepsNotification().build()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(FOREGROUND_ID, stepNotification,
                     android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)
@@ -731,79 +619,6 @@ internal class MotionService : Service() {
         }
     }
 
-    private fun recordSlot(eventTimestampNanos: Long, delta: Int) {
-        val now = System.currentTimeMillis()
-        val age = (SystemClock.elapsedRealtimeNanos() - eventTimestampNanos) / 1_000_000L
-        val eventMs = if (age < 0 || age > MAX_EVENT_AGE_MS) now else now - age
-        val slot = slotFor(eventMs)
-        mSlots[slot] += delta
-        mSlotDirty = mSlotDirty or (1L shl slot)
-    }
-
-    private fun slotFor(eventMs: Long): Int {
-        if (mSlotWindowDate == mCurrentDate && eventMs >= mSlotWindowStart && eventMs < mSlotWindowEnd) {
-            return mSlotWindowSlot
-        }
-        val start = Calendar.getInstance().apply {
-            timeInMillis = eventMs
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val end = (start.clone() as Calendar).apply { add(Calendar.HOUR_OF_DAY, 1) }
-        val (date, minute) = Util.dateAndMinuteFor(eventMs)
-        mSlotWindowStart = start.timeInMillis
-        mSlotWindowEnd = end.timeInMillis
-        mSlotWindowDate = mCurrentDate
-        mSlotWindowSlot = when {
-            date == mCurrentDate -> (minute / Database.SLOT_MINUTES).coerceIn(0, Database.SLOT_COUNT - 1)
-            date > mCurrentDate   -> Database.SLOT_COUNT - 1
-            else                  -> 0
-        }
-        return mSlotWindowSlot
-    }
-
-    private fun invalidateSlotWindow() {
-        mSlotWindowStart = 0L
-        mSlotWindowEnd = 0L
-        mSlotWindowSlot = -1
-        mSlotWindowDate = ""
-    }
-
-    private fun flushSlots() {
-        if (mSlotDirty == 0L || mCachedHourly != true) return
-        val dirty = mSlotDirty
-        runCatching { Database.getInstance(this).saveSlots(mCurrentDate, mSlots, dirty) }
-            .onSuccess { mSlotDirty = mSlotDirty and dirty.inv() }
-            .onFailure { Log.w(TAG, "Failed to save hourly slots", it) }
-    }
-
-    private fun seedSlots() {
-        val loaded = runCatching { Database.getInstance(this).loadSlots(mCurrentDate) }
-            .onFailure { Log.w(TAG, "Failed to load hourly slots", it) }
-            .getOrDefault(IntArray(Database.SLOT_COUNT))
-        loaded.copyInto(mSlots)
-        mSlotDirty = 0L
-        invalidateSlotWindow()
-    }
-
-    private fun recalcBaseTotal() {
-        val tracked = mCurrentDate.ifEmpty { Util.todayDateString() }
-        mBaseTotal = Database.getInstance(this).totalStepsExcluding(tracked)
-        AppPreferences.baseTotalSteps = mBaseTotal
-    }
-
-    private fun checkMilestones() {
-        val total = mBaseTotal + mTodaysSteps
-        val crossed = Util.MILESTONES.lastOrNull { it > mLastNotifiedMilestone && it <= total } ?: return
-
-        mLastNotifiedMilestone = crossed
-        AppPreferences.lastNotifiedMilestone = crossed
-        if (AppPreferences.milestoneNotificationsEnabled) {
-            GoalNotificationWorker.showMilestoneNotification(this, crossed)
-        }
-    }
-
     override fun onDestroy() {
         isRunning = false
         stopTimedPauseMonitoring()
@@ -830,7 +645,6 @@ internal class MotionService : Service() {
         @Volatile internal var isRunning = false
         private const val PAUSE_ALARM_REQ = 4201
         private const val FOREGROUND_ID = 3843
-        private const val MAX_EVENT_AGE_MS = 12L * 60L * 60L * 1000L
         internal const val STEP_CHANNEL_ID = "com.nvllz.stepsy.STEP_CHANNEL_ID"
         internal const val LIVE_UPDATE_CHANNEL_ID = "com.nvllz.stepsy.LIVE_UPDATE_CHANNEL_ID"
         private const val SAMSUNG_CARD_LANE_SDK = 37

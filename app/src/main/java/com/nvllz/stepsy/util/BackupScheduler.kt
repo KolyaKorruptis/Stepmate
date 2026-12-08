@@ -19,9 +19,9 @@ import kotlinx.coroutines.NonCancellable
 
 object BackupScheduler {
     private const val TAG = "BackupScheduler"
-    private const val IMMEDIATE_BACKUP_WORK_NAME = "stepsy_immediate_backup"
-    private const val IMMEDIATE_CLEANUP_WORK_NAME = "stepsy_immediate_cleanup"
-    private const val PERIODIC_BACKUP_WORK_NAME = "stepsy_periodic_backup"
+    private const val IMMEDIATE_BACKUP_WORK_NAME = "stepmate_immediate_backup"
+    private const val IMMEDIATE_CLEANUP_WORK_NAME = "stepmate_immediate_cleanup"
+    private const val PERIODIC_BACKUP_WORK_NAME = "stepmate_periodic_backup"
 
     fun ensureBackupScheduled(context: Context) {
         Log.d(TAG, "Ensuring backup is properly scheduled...")
@@ -275,7 +275,7 @@ class BackupWorker(context: Context, workerParams: WorkerParameters) : Coroutine
                 }
 
                 val dateFormat = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault())
-                val fileName = "stepsy_${dateFormat.format(Date())}.json"
+                val fileName = "stepmate_${dateFormat.format(Date())}.json"
                 Log.d(TAG, "Attempting to create backup file: $fileName")
 
                 var backupFile: DocumentFile? = null
@@ -379,13 +379,13 @@ class BackupWorker(context: Context, workerParams: WorkerParameters) : Coroutine
                 val backupFiles = documentFile.listFiles()
                     .filter { file ->
                         file.isFile &&
-                                file.name?.startsWith("stepsy_") == true &&
+                                file.name?.startsWith("stepmate_") == true &&
                                 (file.name?.endsWith(".csv") == true || file.name?.endsWith(".json") == true)
                     }
                     .mapNotNull { file ->
                         val name = file.name ?: return@mapNotNull null
                         val extension = if (name.endsWith(".csv")) "csv" else "json"
-                        val timestamp = name.removePrefix("stepsy_").removeSuffix(".$extension")
+                        val timestamp = name.removePrefix("stepmate_").removeSuffix(".$extension")
                         val parsedTime = try {
                             when {
                                 "-" in timestamp -> {

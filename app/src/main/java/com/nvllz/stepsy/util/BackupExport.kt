@@ -51,66 +51,6 @@ internal object BackupExport {
             }
             writer.endArray()
 
-            writer.name("hourly")
-            writer.beginObject()
-            writer.name("slotMinutes").value(Database.SLOT_MINUTES)
-
-            writer.name("slots")
-            writer.beginArray()
-            var slotsDate: String? = null
-            var slotsDayOpen = false
-            for ((date, slot, steps) in db.loadSlotsAll()) {
-                if (date != slotsDate) {
-                    if (slotsDayOpen) {
-                        writer.endArray()
-                        writer.endArray()
-                    }
-                    slotsDate = date
-                    writer.beginArray()
-                    writer.value(date)
-                    writer.beginArray()
-                    slotsDayOpen = true
-                }
-                writer.beginArray()
-                writer.value(slot)
-                writer.value(steps)
-                writer.endArray()
-            }
-            if (slotsDayOpen) {
-                writer.endArray()
-                writer.endArray()
-            }
-            writer.endArray()
-
-            writer.name("adjust")
-            writer.beginArray()
-            var adjustDate: String? = null
-            var adjustDayOpen = false
-            for ((date, minute, delta) in db.loadAdjustAll()) {
-                if (date != adjustDate) {
-                    if (adjustDayOpen) {
-                        writer.endArray()
-                        writer.endArray()
-                    }
-                    adjustDate = date
-                    writer.beginArray()
-                    writer.value(date)
-                    writer.beginArray()
-                    adjustDayOpen = true
-                }
-                writer.beginArray()
-                writer.value(minute)
-                writer.value(delta)
-                writer.endArray()
-            }
-            if (adjustDayOpen) {
-                writer.endArray()
-                writer.endArray()
-            }
-            writer.endArray()
-
-            writer.endObject()
-
             writer.name("settings")
             writer.beginArray()
             for ((key, value) in settingsSnapshot) {

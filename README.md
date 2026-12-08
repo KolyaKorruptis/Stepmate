@@ -1,39 +1,30 @@
 <div align="center">
-  <img src="images/github-banner.png" alt="stepsy banner"/>
+  <h1>StepMate</h1>
 </div>
 
 <div align="center">
 
-[![GitHub latest ver](https://img.shields.io/github/v/release/nvllz/stepsy.svg?label=latest&labelColor=AF234D&color=EE2447&style=for-the-badge)](https://github.com/nvllz/stepsy/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/nvllz/stepsy/total?label=downloads&logo=GitHub&link=https%3A%2F%2Fgithub.com%2Fnvllz%2Fstepsy%2Freleases&labelColor=AF234D&color=EE2447&style=for-the-badge)](https://github.com/nvllz/stepsy/releases)
-[![License](https://img.shields.io/github/license/nvllz/stepsy.svg?labelColor=AF234D&color=EE2447&style=for-the-badge)](LICENSE)
+[![GitHub latest ver](https://img.shields.io/github/v/release/KolyaKorruptis/StepMate.svg?label=latest&labelColor=AF234D&color=EE2447&style=for-the-badge)](https://github.com/KolyaKorruptis/StepMate/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/KolyaKorruptis/StepMate/total?label=downloads&logo=GitHub&link=https%3A%2F%2Fgithub.com%2FKolyaKorruptis%2FStepMate%2Freleases&labelColor=AF234D&color=EE2447&style=for-the-badge)](https://github.com/KolyaKorruptis/StepMate/releases)
+[![License](https://img.shields.io/github/license/KolyaKorruptis/StepMate.svg?labelColor=AF234D&color=EE2447&style=for-the-badge)](LICENSE)
 
 </div>
 
-An advanced step counter that efficiently uses your phone's sensors.
+A simple, private step counter for Android.
 
-- **Daily Goals & Streaks**: set a daily step target and build consistent walking streaks
-- **Track without feeling overwhelmed**: you set the goal, optional reminders and build the routine your own way
-- **Advanced reports**: compare your performance over weeks, months or years with flexible reports
-- **Milestones**: earn badges by walking consistently
-- **Privacy-first design**: Stepsy works completely offline with no internet access in any build
-- **Reliable backups**: an advanced auto-backup system will keep your history safe
-- **Widgets & Notifications**: customizable widgets and convenient notifications keep your progress at your fingertips
-- **Easy on battery**: reliable and efficient step counting in your pocket. And I'm serious, it's not just an empty slogan
+StepMate brings together two step counters, and its name says so: the simplicity of [MotionMate](https://github.com/0xf4b1/motionmate) and the technical improvements of [Stepsy](https://github.com/nvllz/stepsy), such as more reliable sensor handling and optional filtering of steps while cycling or driving (Activity Recognition API). The goal is to keep what makes step counting reliable and drop the features and UI clutter that don't help with it.
+
+- **Privacy-first**: works completely offline, no internet access in any build
+- **Easy on battery**: uses the phone's low-power step sensor
+- **Your data stays yours**: backups and export as JSON or CSV
+
+> StepMate is at an early stage. It still contains most of Stepsy's features and UI; the cleanup is in progress.
 
 &nbsp;
 
-## Build flavors
+## Step filtering
 
-| Aspect | FOSS (Stepsy-ver-foss.apk) | Full (Stepsy-ver.apk) |
-|:---:|:---:|:---:|
-| Privacy | Fully offline | Fully offline |
-| Proprietary dependencies | None | Google Play Services (only for optional [Activity Recognition API](https://developers.google.com/location-context/activity-recognition/)) |
-| Step counting | Sensor-based tracking | Sensor-based tracking enhanced by periodic activity recognition to filter false steps (like when cycling or driving) |
-| Battery usage | Optimized sensor tracking and database operations | Same as FOSS; additional API calls have negligible battery impact |
-| Availability | IzzyOnDroid, F-Droid, Github (manual) | Obtainium (recommended), Github |
-
-> You can switch freely between the FOSS and full builds without losing data.
+StepMate uses the [Activity Recognition API](https://developers.google.com/location-context/activity-recognition/) from Google Play Services to filter out steps detected while cycling or riding in a car or bus. It works offline and can be turned off in Settings. On phones without Play Services, StepMate still counts steps; only the filter is unavailable.
 
 ## Screenshots
 
@@ -56,29 +47,25 @@ An advanced step counter that efficiently uses your phone's sensors.
 ## Download
 
 <div align=center>
-  <a href="https://apt.izzysoft.de/packages/com.nvllz.stepsy"><img src="images/badge_izzyondroid.png" width="31%" alt="IzzyOnDroid" /></a>
-  <a href="https://f-droid.org/packages/com.nvllz.stepsy/"><img src="images/badge_fdroid.png" width="31%" alt="F-Droid" /></a>
-  <a href='https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/{"id":"com.nvllz.stepsy","url":"https://github.com/nvllz/stepsy","author":"nvllz","name":"Stepsy","additionalSettings":"{\"apkFilterRegEx\":\"^Stepsy-[0-9].*[.]apk$\",\"appName\":\"Stepsy\",\"appAuthor\":\"nvllz\",\"about\":\"Reliable step counter.\"}"}'><img src="images/badge_obtainium.png" alt="Obtainium" width="31%"></a>
-
-  SHA-256 Signature: <code>91e4cd099c31aeaf1bc5ed4029467eb7181d5a7dd893fd98832713ce3be58816</code>
+  <a href='https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/{"id":"io.github.kolyakorruptis.stepmate","url":"https://github.com/KolyaKorruptis/StepMate","author":"KolyaKorruptis","name":"StepMate","additionalSettings":"{\"apkFilterRegEx\":\"^StepMate-[0-9].*[.]apk$\",\"appName\":\"StepMate\",\"appAuthor\":\"KolyaKorruptis\",\"about\":\"Reliable step counter.\"}"}'><img src="images/badge_obtainium.png" alt="Obtainium" width="31%"></a>
 </div>
 
 ## Custom intents
 
-You can automate Stepsy using apps such as Tasker with broadcast intents.
+You can automate StepMate using apps such as Tasker with broadcast intents.
 
 | Field | Value |
 | :---: | :---: |
 |Intent type| broadcast|
-|Package|com.nvllz.stepsy|
-|Activity/Action|com.nvllz.stepsy.action.PAUSE (or RESUME)|
+|Package|io.github.kolyakorruptis.stepmate|
+|Activity/Action|io.github.kolyakorruptis.stepmate.action.PAUSE (or RESUME)|
 
 ## Dependencies
 
 - [Chivo](https://fonts.google.com/specimen/Chivo) – SIL OFL
 - [Tabler Icons](https://github.com/tabler/tabler-icons) – MIT
-- Google Play Services (full build; used only when step filtering is turned on in Settings)
+- Google Play Services (used only when step filtering is turned on in Settings)
 
 ## Credits
 
-Stepsy started as a fork of [Motionmate](https://github.com/0xf4b1/motionmate) by [0xf4b1](https://github.com/0xf4b1).
+StepMate is a fork of [Stepsy](https://github.com/nvllz/stepsy) by [nvllz](https://github.com/nvllz), which started as a fork of [Motionmate](https://github.com/0xf4b1/motionmate) by [0xf4b1](https://github.com/0xf4b1).

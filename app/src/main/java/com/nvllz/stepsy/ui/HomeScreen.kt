@@ -178,14 +178,7 @@ internal fun HomeScreen(
 
     val goalFlow = remember { AppPreferences.dailyGoalTargetFlow() }
     val goal by goalFlow.collectAsStateWithLifecycle(remember { AppPreferences.dailyGoalTarget })
-    val hourlyFlow = remember { AppPreferences.hourlyBreakdownFlow() }
-    val hourlyEnabled by hourlyFlow.collectAsStateWithLifecycle(remember { AppPreferences.hourlyBreakdown })
-    val dayStartFlow = remember { AppPreferences.dayStartHourFlow() }
-    val dayStartHour by dayStartFlow.collectAsStateWithLifecycle(remember { AppPreferences.dayStartHour })
-    var hourlyView by remember { mutableStateOf(loadHourlyView(ctx)) }
-    var chartLine by remember { mutableStateOf(loadChartLine(ctx)) }
     var chartRevealed by remember { mutableStateOf(false) }
-    val hourlyMode = hourlyEnabled && hourlyView
 
     val dayTotals = rememberRefreshed(version) { stepsByDay(ctx) }
     val years = remember(dayTotals) {
@@ -214,35 +207,8 @@ internal fun HomeScreen(
         else chartBase.copy(values = chartBase.values.toMutableList().also { it[i] = steps })
     }
     val minDate = remember { firstEntryDate(ctx) }
-    val todayPct = if (goal > 0) (steps.toLong() * 100 / goal).toInt() else 0
-    val baseHeat = remember(dayTotals, goal) {
-        dayTotals.mapValues { (_, v) -> if (goal > 0) (v.toFloat() / goal).coerceAtMost(1f) else 0f }
-    }
-    val heat = remember(baseHeat, todayPct) {
-        baseHeat + (today to (minOf(todayPct, 100) / 100f))
-    }
-    val baseLaps = remember(dayTotals, goal) {
-        if (goal <= 0) emptyMap<LocalDate, Float>()
-        else dayTotals.mapValues { it.value.toFloat() / goal }.filterValues { it >= 1f }
-    }
-    val lapDays = remember(baseLaps, todayPct) {
-        if (todayPct >= 100) baseLaps + (today to todayPct / 100f) else baseLaps
-    }
-    val streakDays: Set<LocalDate> = remember(heat) {
-        var d = if ((heat[today] ?: 0f) >= 1f) today else today.minusDays(1)
-        val set = mutableSetOf<LocalDate>()
-        while ((heat[d] ?: 0f) >= 1f) { set += d; d = d.minusDays(1) }
-        if (set.size > 1) set else emptySet()
-    }
-    val streakCount = streakDays.size
-    var lastStreak by remember { mutableStateOf(0) }
-    LaunchedEffect(streakCount) { if (streakCount > 0) lastStreak = streakCount }
+    val calendarSteps = remember(dayTotals, steps) { dayTotals + (today to steps) }
 
-    var newMilestones by remember { mutableStateOf(hasUnseenMilestones(ctx)) }
-    val baseTotal = remember { AppPreferences.baseTotalSteps }
-    var crossingSeen by remember {
-        mutableLongStateOf(Util.MILESTONES.lastOrNull { it <= baseTotal + steps } ?: 0L)
-    }
     LaunchedEffect(steps) {
         val target = pendingEditSteps
         if (target != null && target == steps) {
@@ -250,21 +216,10 @@ internal fun HomeScreen(
             version++
         }
     }
-    LaunchedEffect(steps, version) {
-        val crossed = Util.MILESTONES.lastOrNull { it <= baseTotal + steps } ?: 0L
-        if (crossed > crossingSeen) {
-            crossingSeen = crossed
-            newMilestones = hasUnseenMilestones(ctx)
-        }
-    }
     var wasPaused by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         if (wasPaused) version++
-        newMilestones = hasUnseenMilestones(ctx)
         onPauseOrDispose { wasPaused = true }
-    }
-    val milestoneTarget = remember(newMilestones) {
-        (if (newMilestones) singleUnseenMilestone(ctx) ?: 0L else 0L).toInt()
     }
     LaunchedEffect(steps) {
         delay(5_000)
@@ -273,33 +228,6 @@ internal fun HomeScreen(
     var lastGoal by remember { mutableStateOf(goal) }
     LaunchedEffect(goal) { if (goal > 0) lastGoal = goal }
     val dayView = pickedDay != null || selection == Selection.Range(StepRange.TODAY)
-    val hourlyDayBase = rememberRefreshed(hourlyEnabled, dayView, pickedDay, selectedDate, version, dayStartHour) {
-        if (hourlyEnabled) loadHourlyDay(ctx, if (dayView) pickedDay ?: today else today, 0) else null
-    }
-    val hourlyDay = remember(hourlyDayBase, steps, hourlyMode, dayView, dayStartHour) {
-        if (!hourlyMode) null
-        else hourlyDayBase?.let { if (it.date == today.toString()) applyHourlyLive(it, steps, dayStartHour * Database.SLOT_MINUTES) else it }
-    }
-    val hourlyAverageBase = rememberRefreshed(hourlyEnabled, dayView, selection, version, dayStartHour) {
-        if (hourlyEnabled && !dayView) loadHourlyAverage(ctx, viewSel) else null
-    }
-    var viewedDailyDate by remember { mutableStateOf<String?>(null) }
-    SideEffect {
-        val freshDay = hourlyDay?.takeIf { it.date == (pickedDay ?: today).toString() }
-        when {
-            dayView && freshDay != null -> viewedDailyDate = freshDay.date
-            !dayView -> viewedDailyDate = null
-        }
-    }
-    val holdDailyData = dayView && hourlyDay != null &&
-        hourlyDay.date != (pickedDay ?: today).toString() &&
-        viewedDailyDate != hourlyDay.date
-    val heldAverage = remember { mutableStateOf<HourlyAverage?>(null) }
-    SideEffect {
-        if (!holdDailyData) heldAverage.value = null
-        else if (heldAverage.value == null) heldAverage.value = hourlyAverageBase
-    }
-    val hourlyDayPartial = hourlyMode && dayView && !holdDailyData && hourlyDay?.partial == true
     val s = summary
     val ringBase = when {
         isTodayView -> steps
@@ -338,10 +266,7 @@ internal fun HomeScreen(
         } else scope.launch {
             withContext(Dispatchers.IO) {
                 val db = Database.getInstance(ctx)
-                val previous = dayTotals[day] ?: 0
                 db.addEntry(day.toString(), n)
-                val delta = n - previous
-                if (delta != 0 && db.hasSlots(day.toString())) db.addAdjust(day.toString(), 24 * 60, delta)
             }
             version++
         }
@@ -427,8 +352,6 @@ internal fun HomeScreen(
                 onOpen = onOpen,
                 showToday = pickedDay != null || selection != Selection.Range(StepRange.TODAY),
                 onToday = ::jumpToToday,
-                newMilestones = newMilestones,
-                milestoneTarget = milestoneTarget,
             )
 
             AnimatedVisibility(
@@ -538,10 +461,6 @@ internal fun HomeScreen(
                         if (mult != null) multShown = mult
                         var multLive by remember { mutableStateOf(mult != null) }
                         if (live) multLive = mult != null
-                        var lapShown by remember {
-                            mutableStateOf(if (goal > 0) (ringBase.toFloat() / goal).toInt().coerceAtLeast(0) else 0)
-                        }
-                        if (live && goal > 0) lapShown = (ringBase.toFloat() / goal).toInt().coerceAtLeast(0)
                         var headerShown by remember { mutableStateOf("") }
                         val day = pickedDay
                         if (live) headerShown = if (day != null) dayHeader(day) else s.header
@@ -576,7 +495,7 @@ internal fun HomeScreen(
                                 modifier = Modifier.offset(y = (-2).dp),
                             )
                             if (goal > 0) {
-                                HeroBar(heroAnim.asState(), Modifier.padding(top = 18.dp, bottom = 8.dp))
+                                HeroBar(heroAnim.asState(), progress, Modifier.padding(top = 18.dp, bottom = 8.dp))
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.weight(1f)) {
                                         androidx.compose.animation.AnimatedVisibility(goalDaysLive, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
@@ -585,7 +504,7 @@ internal fun HomeScreen(
                                         }
                                     }
                                     androidx.compose.animation.AnimatedVisibility(multLive, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                                        val lapColor = lapOf(lapPalette(), lapShown)
+                                        val lapColor = StepColors.forRatio(progress)
                                         Text(multShown, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = lapColor,
                                             modifier = Modifier.clip(CircleShape).background(lapColor.copy(alpha = 0.15f))
                                                 .padding(horizontal = 5.dp, vertical = 0.dp))
@@ -593,13 +512,11 @@ internal fun HomeScreen(
                                 }
                             }
                             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val flame = colorResource(R.color.colorFlame)
-                                val steel = colorResource(R.color.colorDistance)
-                                val sage = colorResource(R.color.colorStepsDay)
+                                val mono = MaterialTheme.colorScheme.onSurface
                                 StatPill(
                                     R.drawable.ic_distance, s.steps,
                                     { st -> ctx.getString(R.string.distance_today, Util.stepsToDistance(st), Util.distanceUnit()) },
-                                    pillColor(steel, pillProgress), glow = heroReached,
+                                    mono,
                                 )
                                 AnimatedContent(
                                     dayView,
@@ -612,18 +529,16 @@ internal fun HomeScreen(
                                     if (day) StatPill(
                                         R.drawable.ic_calories, s.steps,
                                         { st -> ctx.getString(R.string.calories, Util.formatKcal(Util.stepsToCalories(st), ctx)) },
-                                        pillColor(flame, pillProgress), glow = heroReached,
+                                        mono,
                                     )
                                     else StatPill(
                                         R.drawable.ic_steps, s.avg ?: 0,
                                         { st -> ctx.getString(R.string.avg_per_day_pill, Util.formatSteps(st)) },
-                                        pillColor(sage, pillProgress), glow = heroReached,
+                                        mono,
                                     )
                                 }
                             }
-                            val showStreak = goal > 0 && isTodayView && streakCount > 1
                             val accent = StepsyTheme.colors.accent
-                            val streakColor = pillColor(StepsyTheme.colors.special, pillProgress)
                             val shownGoal = if (goal > 0) goal else lastGoal
                             AnimatedVisibility(
                                 visible = goal > 0,
@@ -661,244 +576,48 @@ internal fun HomeScreen(
                                             modifier = Modifier.padding(start = 2.dp).size(16.dp),
                                         )
                                     }
-
-                                    AnimatedVisibility(
-                                        visible = showStreak,
-                                        enter = scaleIn(initialScale = 0.5f) +
-                                                expandHorizontally(expandFrom = Alignment.Start),
-                                        exit = scaleOut(targetScale = 0.5f) +
-                                                shrinkHorizontally(shrinkTowards = Alignment.Start),
-                                    ) {
-                                        val days = if (streakCount > 1) streakCount else lastStreak
-                                        val description = pluralStringResource(
-                                            R.plurals.streak_segment_description, days, days,
-                                        )
-                                        Row(
-                                            Modifier
-                                                .clearAndSetSemantics { contentDescription = description }
-                                                .clip(CircleShape)
-                                                .background(streakColor.copy(alpha = 0.15f))
-                                                .padding(start = 8.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            AnimatedContent(
-                                                targetState = heroReached,
-                                                modifier = Modifier.padding(end = 5.dp),
-                                                transitionSpec = {
-                                                    (fadeIn() + scaleIn(initialScale = 0.4f)) togetherWith
-                                                            (fadeOut() + scaleOut(targetScale = 0.4f))
-                                                },
-                                                contentAlignment = Alignment.Center,
-                                                label = "streakStar",
-                                            ) { reached ->
-                                                Icon(
-                                                    painterResource(
-                                                        if (reached) R.drawable.ic_star_filled else R.drawable.ic_star,
-                                                    ),
-                                                    null,
-                                                    tint = streakColor,
-                                                    modifier = Modifier.size(16.dp),
-                                                )
-                                            }
-                                            Text(
-                                                pluralStringResource(R.plurals.days_with_count, days, days),
-                                                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = streakColor,
-                                            )
-                                        }
-                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                val partialExtra by animateDpAsState(
-                    if (hourlyDayPartial) 38.dp else 0.dp,
-                    tween(250, easing = FastOutSlowInEasing),
-                    label = "partialPanel",
-                )
-                Panel(
-                    Modifier.height(
-                        (if (hourlyEnabled) 300.dp else 260.dp) + partialExtra
+                Panel(Modifier.height(260.dp)) {
+                    var chartLabelShown by remember { mutableStateOf("") }
+                    if (chart.weekdayAverages || !chart.past7 || effDay == null) {
+                        chartLabelShown = when {
+                            chart.weekdayAverages || effDay != null -> "${chart.header} · ${chart.range}"
+                            else -> chart.header
+                        }
+                    }
+                    Text(
+                        text = chartLabelShown,
+                        fontSize = 13.sp, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
                     )
-                ) {
-                    if (hourlyEnabled) {
-                        Box(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-                            PillSelector(
-                                options = listOf(
-                                    true to stringResource(R.string.chart_view_hourly),
-                                    false to stringResource(R.string.chart_view_daily),
-                                ),
-                                selected = hourlyView,
-                                onSelect = { chosen ->
-                                    hourlyView = chosen
-                                    saveHourlyView(ctx, chosen)
-                                },
-                                chipPadding = PaddingValues(horizontal = 16.dp, vertical = 3.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = hourlyView,
-                                modifier = Modifier.align(Alignment.CenterEnd),
-                                enter = scaleIn(initialScale = 0.5f) + fadeIn(),
-                                exit = scaleOut(targetScale = 0.5f) + fadeOut(),
-                            ) {
-                                ChartModeToggle(
-                                    line = chartLine,
-                                    onToggle = {
-                                        chartLine = !chartLine
-                                        saveChartLine(ctx, chartLine)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    var showHourlyInfo by remember { mutableStateOf(false) }
-                    val average = hourlyAverageBase
-                    val showHelp = hourlyMode && !dayView && average != null && average.excluded > 0
-                    if (hourlyMode) {
-                        val baseTitle = if (dayView) {
-                            if ((pickedDay ?: today) == today) stringResource(R.string.label_today)
-                            else dayHeader(pickedDay ?: today)
-                        } else stringResource(R.string.hourly_average_title)
-                        val title = if (!dayView && average != null && average.excluded > 0) {
-                            baseTitle + " " + stringResource(
-                                R.string.hourly_average_days, average.included,
-                                pluralStringResource(R.plurals.days_with_count, average.days, average.days),
-                            )
-                        } else baseTitle
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(title, fontSize = 13.sp)
-                            if (showHelp) {
-                                Spacer(Modifier.width(8.dp))
-                                HourlyHelpButton(
-                                    { showHourlyInfo = true },
-                                )
-                            }
-                        }
-                    } else {
-                        var chartLabelShown by remember { mutableStateOf("") }
-                        if (chart.weekdayAverages || !chart.past7 || effDay == null) {
-                            chartLabelShown = when {
-                                chart.weekdayAverages || effDay != null -> "${chart.header} · ${chart.range}"
-                                else -> chart.header
-                            }
-                        }
-                        Text(
-                            text = chartLabelShown,
-                            fontSize = 13.sp, textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
-                        )
-                    }
-                    when {
-                        hourlyMode -> {
-                            val day = hourlyDay
-                            val avg = if (dayView && !holdDailyData) null
-                                else average ?: heldAverage.value
-                            val d = when {
-                                dayView && !holdDailyData -> day?.takeUnless { it.beforeEra }
-                                avg == null -> day?.takeIf { it.hasData }
-                                else -> null
-                            }
-                            val avgEmpty = !dayView && average != null && average.included == 0
-                            val includesToday = when (val sel = viewSel) {
-                                is Selection.Year -> sel.year == today.year
-                                is Selection.Month -> sel.year == today.year && sel.month == today.monthValue
-                                else -> true
-                            }
-                            val pts = d?.points ?: avg?.points ?: emptyList()
-                            when {
-                                d == null && dayView && (!holdDailyData || avg == null) -> {
-                                    MutedChartLine(
-                                        stringResource(R.string.hourly_no_data_day),
-                                        Modifier.fillMaxWidth().weight(1f),
-                                    )
+                    StepsBarChart(
+                        values = chart.values, labels = chart.labels,
+                        goal = if (goal > 0) goal else 0,
+                        selectedIndex = pickedDay?.let { chart.dates.indexOf(it) }?.takeIf { it >= 0 },
+                        boldIndex = if (dayView) chart.dates.indexOf(pickedDay ?: today).takeIf { it >= 0 } else null,
+                        revealInstant = chartRevealed,
+                        onReveal = { chartRevealed = true },
+                        onBarClick = { i ->
+                            chart.dates.getOrNull(i)?.let { d ->
+                                if (!d.isAfter(today)) {
+                                    selectedDate = d; pickedDay = d
+                                    scrollToFold(fast = true)
                                 }
-                                d == null && avg == null -> {}
-                                d == null && avgEmpty -> {
-                                    MutedChartLine(
-                                        stringResource(R.string.hourly_average_empty),
-                                        Modifier.fillMaxWidth().weight(1f),
-                                    )
-                                }
-                                !chartLine -> DayBarChart(
-                                    points = pts,
-                                    adjustments = d?.adjustments ?: emptyList(),
-                                    dayShiftMinutes = dayStartHour * Database.SLOT_MINUTES,
-                                    resetKey = d?.date ?: viewSel,
-                                    revealInstant = chartRevealed,
-                                    onReveal = { chartRevealed = true },
-                                    modifier = Modifier.fillMaxWidth().weight(1f),
-                                )
-                                else -> DayLineChart(
-                                    points = pts,
-                                    adjustments = d?.adjustments ?: emptyList(),
-                                    startMinute = d?.startMinute ?: 0,
-                                    endMinute = d?.endMinute ?: 24 * 60,
-                                    total = d?.total ?: avg?.points?.lastOrNull()?.value ?: 0,
-                                    goal = if (d != null && goal > 0) goal else 0,
-                                    partial = d?.partial ?: false,
-                                    untimed = d?.untimed ?: 0,
-                                    todayPoints = if (d == null && includesToday) hourlyDay
-                                        ?.takeIf { it.hasData && it.date == today.toString() }?.points
-                                        ?: emptyList() else emptyList(),
-                                    dayShiftMinutes = dayStartHour * Database.SLOT_MINUTES,
-                                    resetKey = d?.date ?: viewSel,
-                                    revealInstant = chartRevealed,
-                                    onReveal = { chartRevealed = true },
-                                    modifier = Modifier.fillMaxWidth().weight(1f),
-                                )
                             }
-                        }
-                        else -> StepsBarChart(
-                            values = chart.values, labels = chart.labels,
-                            goal = if (goal > 0) goal else 0,
-                            selectedIndex = pickedDay?.let { chart.dates.indexOf(it) }?.takeIf { it >= 0 },
-                            boldIndex = if (dayView) chart.dates.indexOf(pickedDay ?: today).takeIf { it >= 0 } else null,
-                            revealInstant = chartRevealed,
-                            onReveal = { chartRevealed = true },
-                            onBarClick = { i ->
-                                chart.dates.getOrNull(i)?.let { d ->
-                                    if (!d.isAfter(today)) {
-                                        selectedDate = d; pickedDay = d
-                                        scrollToFold(fast = true)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().weight(1f),
-                        )
-                    }
-                    if (showHourlyInfo && average != null) {
-                        StepsyDialog(
-                            title = stringResource(R.string.hourly_average_title),
-                            onDismiss = { showHourlyInfo = false },
-                            confirmText = stringResource(android.R.string.ok),
-                            onConfirm = { showHourlyInfo = false },
-                            dismissText = null,
-                        ) {
-                            if (average.included == 0) {
-                                Text(
-                                    stringResource(
-                                        R.string.hourly_average_empty_message,
-                                        pluralStringResource(R.plurals.days_with_count, average.days, average.days),
-                                    ),
-                                )
-                            } else {
-                                Text(stringResource(R.string.hourly_average_message, average.included, average.days))
-                            }
-                        }
-                    }
+                        },
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
                 }
 
                 Panel(Modifier.padding(top = 16.dp)) {
                     MonthCalendar(
                         selected = selectedDate, minDate = minDate, maxDate = today,
-                        firstDay = calToDow(AppPreferences.firstDayOfWeek), heat = heat, laps = lapDays,
-                        streak = streakDays,
+                        firstDay = calToDow(AppPreferences.firstDayOfWeek), daySteps = calendarSteps, goal = goal,
                         onSelect = {
                             selectedDate = it
                             pickedDay = it
@@ -971,82 +690,6 @@ internal fun HomeScreen(
     }
 }
 
-@Composable
-private fun MutedChartLine(text: String, modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Text(
-            text, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
-            color = StepsyTheme.colors.accent,
-            modifier = Modifier.padding(horizontal = 12.dp),
-            style = LocalTextStyle.current.copy(
-                lineBreak = LineBreak(
-                    strictness = LineBreak.Strictness.Default,
-                    wordBreak = LineBreak.WordBreak.Default,
-                    strategy = LineBreak.Strategy.Balanced,
-                ),
-            ),
-        )
-    }
-}
-
-@Composable
-private fun HourlyHelpButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(R.string.hourly_average_title)
-    val measurer = rememberTextMeasurer()
-    val glyphColor = lerp(StepsyTheme.colors.accent, Color.White, 0.12f)
-    val style = LocalTextStyle.current.copy(
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        color = glyphColor,
-        platformStyle = PlatformTextStyle(includeFontPadding = false),
-    )
-    Box(
-        modifier
-            .size(20.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
-            .semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val layout = measurer.measure("?", style)
-            val bounds = layout.getBoundingBox(0)
-            drawText(
-                layout,
-                topLeft = Offset(
-                    (size.width - (bounds.left + bounds.right)) / 2f,
-                    (size.height - (bounds.top + bounds.bottom)) / 2f,
-                ),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ChartModeToggle(line: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val description = stringResource(
-        if (line) R.string.hourly_view_bars else R.string.hourly_view_chart,
-    )
-    Box(
-        modifier
-            .size(32.dp)
-            .clip(CircleShape)
-            .background(StepsyTheme.colors.muted)
-            .semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onToggle),
-        contentAlignment = Alignment.Center,
-    ) {
-        Crossfade(line, animationSpec = tween(200), label = "chartToggleIcon") { showLine ->
-            Icon(
-                painterResource(if (showLine) R.drawable.ic_chart_bar else R.drawable.ic_chart_line),
-                contentDescription = null,
-                tint = StepsyTheme.colors.accent,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterPickerDialog(
@@ -1101,8 +744,6 @@ private fun TopBar(
     onOpen: (Class<out Activity>, Int?) -> Unit,
     showToday: Boolean,
     onToday: () -> Unit,
-    newMilestones: Boolean,
-    milestoneTarget: Int,
 ) {
     var open by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 48.dp)) {
@@ -1138,40 +779,6 @@ private fun TopBar(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(StepsyTheme.colors.muted)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = LocalIndication.current,
-                            onClick = { onOpen(AchievementsActivity::class.java, milestoneTarget.takeIf { newMilestones }) },
-                        ),
-                )
-                Box {
-                    Icon(
-                        painter = painterResource(
-                            if (newMilestones) R.drawable.ic_trophy_filled else R.drawable.ic_trophy
-                        ),
-                        contentDescription = stringResource(R.string.achievements_title),
-                        modifier = Modifier.size(24.dp),
-                    )
-                    if (newMilestones) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = 6.dp, y = (-6).dp)
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(StepsyTheme.colors.special)
-                                .border(1.dp, StepsyTheme.colors.muted, CircleShape),
-                        )
-                    }
-                }
-            }
-
             Box {
                 Box(
                     Modifier.size(48.dp),
@@ -1201,7 +808,6 @@ private fun TopBar(
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     listOf(
-                        R.drawable.icon_report to (R.string.reports_title to ReportsActivity::class.java),
                         R.drawable.ic_target to (R.string.daily_goals to DailyGoalsActivity::class.java),
                         R.drawable.ic_settings to (R.string.settings to SettingsActivity::class.java),
                         R.drawable.ic_info to (R.string.about_stepsy to AboutActivity::class.java),

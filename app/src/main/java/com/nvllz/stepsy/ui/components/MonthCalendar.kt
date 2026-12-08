@@ -55,15 +55,11 @@ import java.time.format.TextStyle as DayStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-private fun lapPhase(lapIdx: Int) = if (lapIdx <= 1) 0 else 1
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MonthCalendar(
     selected: LocalDate, minDate: LocalDate, maxDate: LocalDate, firstDay: DayOfWeek,
-    heat: Map<LocalDate, Float>, onSelect: (LocalDate) -> Unit, jumpKey: Int = 0,
-    laps: Map<LocalDate, Float> = emptyMap(),
-    streak: Set<LocalDate> = emptySet(),
+    daySteps: Map<LocalDate, Int>, goal: Int, onSelect: (LocalDate) -> Unit, jumpKey: Int = 0,
     onMonthClick: (year: Int, month: Int) -> Unit = { _, _ -> },
     outline: Boolean = true,
     showHeader: Boolean = true,
@@ -77,24 +73,10 @@ fun MonthCalendar(
         val p = pageOf(selected)
         if (pager.currentPage != p) pager.animateScrollToPage(p)
     }
-    val goal = StepsyTheme.colors.goal
     val onSurface = MaterialTheme.colorScheme.onSurface
     val dark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     val shown = first.plusMonths(pager.currentPage.toLong())
     val title = monthTitle(shown.year, shown.monthValue)
-    val washBrushes = remember(dark, goal) {
-        val crown = if (dark) listOf(0.40f, 0.55f) else listOf(0.30f, 0.44f)
-        val sink = if (dark) listOf(0.22f, 0.32f) else listOf(0.55f, 0.72f)
-        List(2) { i ->
-            Brush.verticalGradient(
-                listOf(
-                    lerp(goal, Color.White, crown[i]),
-                    goal,
-                    lerp(goal, Color.Black, sink[i]),
-                )
-            )
-        }
-    }
 
     Column {
         if (showHeader) {
@@ -161,23 +143,12 @@ fun MonthCalendar(
                             Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.Center) {
                                 if (day in 1..month.lengthOfMonth()) {
                                     val date = month.atDay(day)
-                                    val h = heat[date] ?: 0f
-                                    val met = h >= 1f
+                                    val count = daySteps[date] ?: 0
+                                    val filled = count > 0
                                     val enabled = date in minDate..maxDate
-                                    val lapIdx = (laps[date] ?: 0f).toInt() - 1
-                                    val fill = when {
-                                        met -> goal
-                                        h > 0f -> goal.copy(alpha = 0.06f + 0.32f * h)
-                                        else -> Color.Transparent
-                                    }
+                                    val fill = if (filled) StepColors.forSteps(count, goal) else Color.Transparent
                                     Box(
-                                        Modifier.size(37.dp).clip(RoundedCornerShape(11.dp)).background(
-                                            if (met && lapIdx >= 1) {
-                                                washBrushes[lapPhase(lapIdx)]
-                                            } else {
-                                                SolidColor(fill)
-                                            },
-                                        )
+                                        Modifier.size(37.dp).clip(RoundedCornerShape(11.dp)).background(fill)
                                             .then(if (outline && date == selected) Modifier.border(1.5.dp, onSurface, RoundedCornerShape(11.dp)) else Modifier)
                                             .clickable(enabled = enabled) { onSelect(date) },
                                         contentAlignment = Alignment.Center,
@@ -185,33 +156,10 @@ fun MonthCalendar(
                                     {
                                         Text(
                                             day.toString(), fontSize = 14.sp,
-                                            fontWeight = if (met || (outline && (date == maxDate || date == selected))) FontWeight.Bold else FontWeight.Normal,
-                                            style = TextStyle(
-                                                shadow = Shadow(
-                                                    (if (dark) StepsyTheme.colors.background else onSurface)
-                                                        .copy(alpha = 0.10f * (if (enabled) 1f else 0.15f)),
-                                                    Offset(0f, with(LocalDensity.current) { 1.dp.toPx() }),
-                                                    with(LocalDensity.current) { 1.dp.toPx() },
-                                                )
-                                            ),
-                                            color = (if (met) StepsyTheme.colors.background else onSurface)
+                                            fontWeight = if (outline && (date == maxDate || date == selected)) FontWeight.Bold else FontWeight.Normal,
+                                            color = (if (filled) Color.Black else onSurface)
                                                 .copy(alpha = if (enabled) 1f else 0.3f),
                                         )
-                                    }
-                                    if (date in streak) {
-                                        Box(
-                                            Modifier.align(Alignment.BottomCenter).offset(y = 0.65.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Box(
-                                                Modifier.width(10.dp).height(3.dp)
-                                                    .background(StepsyTheme.colors.special.copy(alpha = 0.22f), RoundedCornerShape(50)),
-                                            )
-                                            Box(
-                                                Modifier.width(6.dp).height(1.5.dp)
-                                                    .background(StepsyTheme.colors.special, RoundedCornerShape(50)),
-                                            )
-                                        }
                                     }
                                 }
                             }

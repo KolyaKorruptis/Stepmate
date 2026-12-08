@@ -44,8 +44,6 @@ internal object BackupImport {
 
     private class ParsedBackup {
         val entries = mutableListOf<Pair<String, Int>>()
-        val slots = mutableListOf<Triple<String, Int, Int>>()
-        val adjustments = mutableListOf<Triple<String, Int, Int>>()
         val settings = mutableListOf<ParsedSetting>()
         var failed = 0
     }
@@ -301,8 +299,7 @@ internal object BackupImport {
     private fun importPaseo(ctx: Context, uri: Uri, repushService: Boolean): Result {
         val dbFile = File.createTempFile("paseo_import", ".db", ctx.cacheDir)
         var sqlite: SQLiteDatabase? = null
-        val hourlyByDate = LinkedHashMap<String, IntArray>()
-        val dailyExtra = HashMap<String, Int>()
+        val totals = LinkedHashMap<String, Int>()
         var failed = 0
 
         try {
@@ -315,8 +312,6 @@ internal object BackupImport {
             sqlite = SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
             sqlite?.query("hours", null, null, null, null, null, null)?.use { cursor ->
                 val dateIndex = cursor.getColumnIndexOrThrow("date")
-                val hourIndex = (cursor.getColumnIndex("time").takeIf { it >= 0 })
-                    ?: cursor.getColumnIndexOrThrow("hour")
                 val startIndex = cursor.getColumnIndexOrThrow("startSteps")
                 val endIndex = cursor.getColumnIndexOrThrow("endSteps")
                 val editIndex = cursor.getColumnIndex("edit")
@@ -335,14 +330,7 @@ internal object BackupImport {
                         }?.coerceAtLeast(0)
                         if (steps == null) { failed++; continue }
 
-                        val hour = if (cursor.isNull(hourIndex)) null
-                        else cursor.getInt(hourIndex).takeIf { it in 0 until Database.SLOT_COUNT }
-
-                        if (hour != null) {
-                            hourlyByDate.getOrPut(date) { IntArray(Database.SLOT_COUNT) }[hour] += steps
-                        } else {
-                            dailyExtra[date] = (dailyExtra[date] ?: 0) + steps
-                        }
+                        totals[date] = (totals[date] ?: 0) + steps
                     } catch (_: Exception) {
                         failed++
                     }
@@ -356,22 +344,8 @@ internal object BackupImport {
         try {
             sendImportHold(ctx, true)
             val db = Database.getInstance(ctx)
-            val entries = mutableMapOf<String, Int>()
-            val slots = mutableMapOf<String, IntArray>()
-            for ((date, hourly) in hourlyByDate) {
-                val hasHourly = hourly.any { it > 0 }
-                val extra = dailyExtra[date] ?: 0
-                val total = hourly.sum() + extra
-                if (total > 0) {
-                    entries[date] = total
-                    if (hasHourly) slots[date] = hourly
-                }
-            }
-            for ((date, extra) in dailyExtra) {
-                if (!hourlyByDate.containsKey(date) && extra > 0) entries[date] = extra
-            }
-
-            db.clearAllAndInsert(entries.map { it.key to it.value }.sortedBy { it.first }, slots, emptyList())
+            val entries = totals.filterValues { it > 0 }
+            db.clearAllAndInsert(entries.map { it.key to it.value }.sortedBy { it.first })
             return finishImport(ctx, db, entries.size, failed, { date -> entries[date] ?: 0 }, repushService)
         } catch (ex: Exception) {
             Log.e(TAG, "Paseo import failed", ex)
@@ -400,7 +374,7 @@ internal object BackupImport {
 
         sendImportHold(ctx, true)
         try {
-            db.replaceAllFromBackup(parsed.entries, parsed.slots, parsed.adjustments)
+            db.replaceAllFromBackup(parsed.entries)
 
             runBlocking {
                 AppPreferences.dataStore.edit { prefs ->
@@ -448,16 +422,10 @@ internal object BackupImport {
         val today = Util.todayDateString()
         val importedTodaySteps = todayStepsFor(today)
 
-        val total = db.getSumSteps("2000-01-01", "9999-12-31").toLong()
         runBlocking {
             AppPreferences.dataStore.edit { prefs ->
                 prefs[AppPreferences.PreferenceKeys.STEPS] = importedTodaySteps
                 prefs[AppPreferences.PreferenceKeys.DATE] = today
-
-                prefs[AppPreferences.PreferenceKeys.LAST_NOTIFIED_MILESTONE] =
-                    Util.MILESTONES.lastOrNull { it <= total } ?: 0L
-                prefs[AppPreferences.PreferenceKeys.BASE_TOTAL_STEPS] =
-                    (total - importedTodaySteps).coerceAtLeast(0L)
             }
         }
 
@@ -507,7 +475,6 @@ internal object BackupImport {
                         "format" -> formatRaw = reader.nextString()
                         "version" -> version = reader.nextInt()
                         "history" -> parseHistorySection(reader, parsed)
-                        "hourly" -> parseHourlySection(reader, parsed)
                         "settings" -> parseSettingsSection(reader, parsed)
                         else -> reader.skipValue()
                     }
@@ -536,136 +503,6 @@ internal object BackupImport {
             }
         }
         reader.endArray()
-    }
-
-    private fun parseHourlySection(reader: JsonReader, parsed: ParsedBackup) {
-        var slotMinutes: Int? = null
-        var rawSlots: List<Pair<String, List<Pair<Int, Int>>>>? = null
-        var rawAdjust: List<Pair<String, List<Pair<Int, Int>>>>? = null
-
-        reader.beginObject()
-        while (reader.hasNext()) {
-            when (reader.nextName()) {
-                "slotMinutes" -> slotMinutes = readScalar(reader)?.toIntOrNull()
-                "slots" -> rawSlots = readDayGroups(reader, parsed)
-                "adjust" -> rawAdjust = readDayGroups(reader, parsed)
-                else -> reader.skipValue()
-            }
-        }
-        reader.endObject()
-
-        if (slotMinutes == null || slotMinutes != Database.SLOT_MINUTES) {
-            parsed.failed++
-            return
-        }
-
-        for ((date, values) in rawSlots.orEmpty()) {
-            for ((slot, steps) in values) {
-                if (slot in 0 until Database.SLOT_COUNT && steps > 0) {
-                    parsed.slots.add(Triple(date, slot, steps))
-                } else {
-                    parsed.failed++
-                }
-            }
-        }
-
-        for ((date, values) in rawAdjust.orEmpty()) {
-            for ((minute, delta) in values) {
-                if (minute in 0..1440) {
-                    parsed.adjustments.add(Triple(date, minute, delta))
-                } else {
-                    parsed.failed++
-                }
-            }
-        }
-    }
-
-    private fun readDayGroups(reader: JsonReader, parsed: ParsedBackup): List<Pair<String, List<Pair<Int, Int>>>> {
-        val days = mutableListOf<Pair<String, List<Pair<Int, Int>>>>()
-        reader.beginArray()
-        while (reader.hasNext()) {
-            var inside = false
-            try {
-                var date: String? = null
-                val values = mutableListOf<Pair<Int, Int>>()
-                reader.beginArray()
-                inside = true
-                if (reader.peek() == JsonToken.END_ARRAY) {
-                    date = null
-                } else {
-                    date = readScalar(reader)?.trim()
-                    if (reader.peek() == JsonToken.BEGIN_ARRAY) {
-                        collectValuePairs(reader, values, parsed)
-                    } else if (reader.hasNext()) {
-                        reader.skipValue()
-                        parsed.failed++
-                    }
-                    while (reader.hasNext()) reader.skipValue()
-                }
-                reader.endArray()
-                inside = false
-
-                if (date != null && isValidBackupDate(date)) {
-                    days.add(date to values)
-                } else {
-                    parsed.failed++
-                }
-            } catch (_: Exception) {
-                parsed.failed++
-                if (inside) {
-                    try {
-                        while (reader.hasNext()) reader.skipValue()
-                        reader.endArray()
-                    } catch (_: Exception) {
-                        recoverSub(reader)
-                    }
-                } else {
-                    recoverSub(reader)
-                }
-            }
-        }
-        reader.endArray()
-        return days
-    }
-
-    private fun collectValuePairs(reader: JsonReader, target: MutableList<Pair<Int, Int>>, parsed: ParsedBackup) {
-        reader.beginArray()
-        var inside = false
-        try {
-            inside = true
-            while (reader.hasNext()) {
-                if (reader.peek() == JsonToken.BEGIN_ARRAY) {
-                    reader.beginArray()
-                    var first: Int? = null
-                    var second: Int? = null
-                    if (reader.hasNext()) first = readScalar(reader)?.trim()?.toIntOrNull()
-                    if (reader.hasNext()) second = readScalar(reader)?.trim()?.toIntOrNull()
-                    while (reader.hasNext()) reader.skipValue()
-                    reader.endArray()
-                    if (first != null && second != null) {
-                        target.add(first to second)
-                    } else {
-                        parsed.failed++
-                    }
-                } else {
-                    reader.skipValue()
-                    parsed.failed++
-                }
-            }
-            reader.endArray()
-        } catch (_: Exception) {
-            parsed.failed++
-            if (inside) {
-                try {
-                    while (reader.hasNext()) reader.skipValue()
-                    reader.endArray()
-                } catch (_: Exception) {
-                    recoverSub(reader)
-                }
-            } else {
-                recoverSub(reader)
-            }
-        }
     }
 
     private fun parseSettingsSection(reader: JsonReader, parsed: ParsedBackup) {

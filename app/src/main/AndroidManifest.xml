@@ -27,7 +27,6 @@
         android:icon="${icon}"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.stepsy">
 
         <!-- Main Activity -->
@@ -65,36 +64,12 @@
                 android:value="com.nvllz.stepsy.ui.MainActivity" />
         </activity>
 
-        <!-- Achievements Activity -->
-        <activity
-            android:name=".ui.AchievementsActivity"
-            android:exported="false"
-            android:theme="@style/Theme.stepsy"
-            android:label="@string/achievements_title"
-            android:parentActivityName="com.nvllz.stepsy.ui.MainActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.nvllz.stepsy.ui.MainActivity" />
-        </activity>
-
         <!-- Goals Activity -->
         <activity
             android:name=".ui.DailyGoalsActivity"
             android:exported="false"
             android:theme="@style/Theme.stepsy"
             android:label="@string/daily_goals"
-            android:parentActivityName="com.nvllz.stepsy.ui.MainActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.nvllz.stepsy.ui.MainActivity" />
-        </activity>
-
-        <!-- Reports Activity -->
-        <activity
-            android:name=".ui.ReportsActivity"
-            android:exported="false"
-            android:theme="@style/Theme.stepsy"
-            android:label="@string/reports_title"
             android:parentActivityName="com.nvllz.stepsy.ui.MainActivity">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
@@ -269,18 +244,12 @@
             android:exported="true">
 
             <intent-filter>
-                <action android:name="com.nvllz.stepsy.action.PAUSE" />
-                <action android:name="com.nvllz.stepsy.action.RESUME" />
+                <action android:name="io.github.kolyakorruptis.stepmate.action.PAUSE" />
+                <action android:name="io.github.kolyakorruptis.stepmate.action.RESUME" />
             </intent-filter>
         </receiver>
 
-        <receiver
-            android:name=".service.MuteMilestoneReceiver"
-            android:exported="false" />
 
-        <receiver
-            android:name=".service.MuteEncouragingReceiver"
-            android:exported="false" />
 
     </application>
 </manifest>

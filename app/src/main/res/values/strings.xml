@@ -2,7 +2,7 @@
 <resources>
 
     <!-- App Metadata -->
-    <string name="app_name" translatable="false">Stepsy</string>
+    <string name="app_name" translatable="false">StepMate</string>
 
     <!-- Untranslatable format templates -->
     <string name="distance_today" translatable="false">%1$.2f %2$s</string>
@@ -16,10 +16,6 @@
     <plurals name="steps_formatted">
         <item quantity="one">%1$s step</item>
         <item quantity="other">%1$s steps</item>
-    </plurals>
-    <plurals name="days_word_only">
-        <item quantity="one">day</item>
-        <item quantity="other">days</item>
     </plurals>
     <plurals name="days_with_count">
         <item quantity="one">%d day</item>
@@ -38,7 +34,6 @@
     <string name="label_month">Month</string>
     <string name="label_7d">7 days</string>
     <string name="label_30d">30 days</string>
-    <string name="label_90d">90 days</string>
     <string name="label_all_time">All time</string>
     <string name="week_display_format">Week %1$d</string>
     <string name="filters_title">Visible filters</string>
@@ -50,80 +45,28 @@
         <item quantity="one">Goal reached %d time</item>
         <item quantity="other">Goal reached %d times</item>
     </plurals>
-    <string name="goal_streak_line">Goal: %1$s · %2$s %3$s streak</string>
-    <plurals name="streak_segment_description">
-        <item quantity="one">%1$d-day goal streak</item>
-        <item quantity="other">%1$d-day goal streak</item>
-    </plurals>
     <string name="edit_step_count">Adjust Step Count</string>
     <string name="edit_step_count_for_date">%1$s: %2$s</string>
     <string name="confirm_decrease_title">Lower Step Count</string>
     <string name="confirm_decrease_message">This value is lower than your current step count. Do you want to continue?</string>
     <string name="invalid_step_count">Please enter a valid number</string>
     <string name="steps_updated">Step count updated</string>
-    <string name="hourly_average_title">Hourly average</string>
-    <string name="hourly_average_message">The average includes %1$d of the %2$d days in this range. A day is skipped if most of its steps have no recorded time. This can happen if hourly tracking was disabled or the daily total was edited.</string>
-    <string name="hourly_no_data_day">No hourly data for this day</string>
-    <string name="hourly_average_days" translatable="false">(%1$d of %2$s)</string>
-    <string name="hourly_average_empty">Not enough hourly data to draw an average chart for this range</string>
-    <string name="hourly_average_empty_message">No hourly data is available for any of the %1$s in the range.</string>
-    <string name="hourly_no_data_before">No hourly data before %1$s</string>
-    <string name="hourly_untimed_steps">%1$s steps without a time</string>
-    <string name="hourly_view_chart">Chart</string>
-    <string name="hourly_view_bars">Bars</string>
-    <string name="hourly_today_short">%1$s today</string>
-    <string name="hourly_hour_adjusted">adjusted %1$s</string>
 
     <string name="daily_average_title">Daily average</string>
-    <string name="chart_view_hourly">Hourly</string>
-    <string name="chart_view_daily">Daily</string>
 
     <!-- Screen: Achievements -->
-    <string name="achievements_title">Achievements</string>
-    <string name="milestone_achievements">Milestones</string>
-    <string name="milestone_next">Next badge</string>
-    <string name="milestone_to_go">%1$s to go</string>
-    <string name="milestone_progress">%1$d / %2$d</string>
-    <string name="milestone_label_distance">Distance</string>
-    <string name="milestone_label_date">Achieved</string>
-    <string name="milestone_label_took">Time taken</string>
-    <string name="milestone_notifications_toggle">Toggle milestone notifications</string>
-    <string name="milestone_notifications_enabled">Milestone notifications enabled</string>
-    <string name="milestone_notifications_disabled">Milestone notifications disabled</string>
-    <string name="milestone_notifications_tooltip">Milestone notifications</string>
-    <string name="no_milestones_reached">No milestones reached yet. Keep walking!</string>
-    <string name="personal_records">Records</string>
-    <string name="most_walked_month">Most active month</string>
-    <string name="streak_record">Longest %1$s+ steps streak</string>
-    <string name="top_3_days">Top 3 days</string>
-    <string name="best_week">Best week</string>
-    <string name="records_goal_reached">Goal reached</string>
-    <string name="records_percent_of_days">%1$d%% of all days</string>
     <string name="since_date">Since %1$s</string>
-    <string name="loading_data">Loading data…\n</string>
-    <string name="no_data_available">No data available\n</string>
-    <string name="error_loading_data">Error loading data\n</string>
 
     <!-- Screen: Daily Goals -->
     <string name="daily_goals">Daily Goal</string>
     <string name="section_notifications">Notifications</string>
-    <string name="section_goal_alerts">Goal alerts</string>
-    <string name="daily_goal_notification">Notify when reached</string>
     <string name="daily_goal_target">Daily step goal</string>
     <string name="daily_goal_hint">Enter your daily step goal</string>
     <string name="daily_goal_none">No goal</string>
     <string name="goal_preset_off">Off</string>
     <string name="goal_preset_custom">Custom</string>
-    <string name="encouraging_notifications">Encouraging notifications</string>
-    <string name="encouraging_notifications_summary">Up to two reminders a day as you get closer to your goal</string>
-    <string name="encouraging_sample">Send a sample</string>
-    <string name="reminders_one">One reminder</string>
-    <string name="reminders_two">Two reminders</string>
-    <string name="reminder_single_summary">Reminder at %1$s of your daily goal</string>
-    <string name="reminder_double_summary">Reminders at %1$s and %2$s of your daily goal</string>
     <string name="live_notification_title">Live notification (unstable)</string>
     <string name="live_steps_only">Step count only</string>
-    <string name="live_steps_progress">Step count + goal progress</string>
     <string name="live_notification_off">Off</string>
     <string name="live_walk_description">Step count in the status bar while you walk</string>
     <string name="step_notification_title">Step notification</string>
@@ -143,26 +86,18 @@
     <string name="pref_weight">Weight</string>
     <string name="pref_vehicle_filter_title">Accurate steps filtering</string>
     <string name="pref_vehicle_filter_summary">Use offline Activity Recognition API to filter out steps detected in a car, bus, or on a bike. Requires Google Play Services.</string>
-    <string name="pref_vehicle_filter_summary_foss">More accurate step recognition using the Activity Recognition API. Available only in the full build. Get it on Github (github.com/nvllz/stepsy)</string>
     <string name="vehicle_filter_unavailable">Activity Recognition is unavailable on this device</string>
     <string name="unit_system">Unit system</string>
     <string name="day_start_title">Day starts at</string>
-    <string name="day_start_description">Choose when your day begins. Steps taken before this time will count toward the previous day. You might only want to adjust this if you\'re active near midnight and want Stepsy to consider the day starting earlier or ending later. Selecting a new day start time will not affect your step data, which is always assigned to a specific date.</string>
+    <string name="day_start_description">Choose when your day begins. Steps taken before this time will count toward the previous day. You might only want to adjust this if you\'re active near midnight and want StepMate to consider the day starting earlier or ending later. Selecting a new day start time will not affect your step data, which is always assigned to a specific date.</string>
     <string name="day_start_applies_toast">New day start applies from %1$s.</string>
     <string name="day_start_applies_toast_tomorrow">New day start applies tomorrow at %1$s.</string>
     <string name="date_format">Date format</string>
     <string name="first_day_of_the_week">First day of the week</string>
-    <string name="app_language">Language</string>
     <string name="theme">Theme</string>
     <string name="preference_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="hourly_breakdown_title">Hourly breakdown</string>
-    <string name="hourly_breakdown_summary">See how your steps are distributed throughout the day. Disable to hide the hourly chart.</string>
-    <string name="hourly_off_confirm_title">Turn off hourly breakdown?</string>
-    <string name="hourly_off_confirm_message">No more hourly step data will be recorded. Are you sure?</string>
-    <string name="hourly_off_confirm_action">Turn off</string>
-    <string name="hourly_off_confirm_clear_data">Clear saved hourly data</string>
 
     <!-- Debug only: mock data generator and debug tools -->
     <string name="mock_data_title" translatable="false">Generate mock data</string>
@@ -170,21 +105,13 @@
     <string name="mock_data_6_mo" translatable="false">6 months</string>
     <string name="mock_data_1_y" translatable="false">1 year</string>
     <string name="mock_data_3_y" translatable="false">3 years</string>
-    <string name="mock_data_with_hourly" translatable="false">With hourly data</string>
-    <string name="mock_data_without_hourly" translatable="false">No hourly data</string>
     <string name="mock_data_effort_beginner" translatable="false">Beginner</string>
     <string name="mock_data_effort_average" translatable="false">Average</string>
     <string name="mock_data_effort_heavy" translatable="false">Heavy walker</string>
-    <string name="mock_data_focus_balanced" translatable="false">Balanced</string>
-    <string name="mock_data_focus_night" translatable="false">Night</string>
-    <string name="mock_data_focus_morning" translatable="false">Morning</string>
-    <string name="mock_data_focus_afternoon" translatable="false">Afternoon</string>
-    <string name="mock_data_focus_evening" translatable="false">Evening</string>
     <string name="mock_data_generate" translatable="false">Generate</string>
     <string name="debug_section" translatable="false">Debug</string>
     <string name="clear_data_title" translatable="false">Clear data</string>
     <string name="clear_chip_steps" translatable="false">All step data</string>
-    <string name="clear_chip_hourly" translatable="false">Hourly step data</string>
 
     <!-- Screen: Backup -->
     <string name="pref_backup_summary">Export and restore app data</string>
@@ -195,16 +122,16 @@
     <string name="backup_location_required">Set a backup location first to enable automatic backups.</string>
     <string name="manual_backup">Backup all data now</string>
     <string name="manual_backup_successful">Manual backup successful</string>
-    <string name="backup_all_summary">Save your history, hourly data and settings to a .json file.</string>
+    <string name="backup_all_summary">Save your history and settings to a .json file.</string>
     <string name="section_legacy">Legacy</string>
     <string name="legacy_export_title">Export to CSV</string>
-    <string name="legacy_export_summary">Steps only (date,steps), no hourly data. For spreadsheets and older versions.</string>
-    <string name="import_unsupported">This backup was created using a newer version of Stepsy. Update the app and try again.</string>
-    <string name="import_data_summary">Restore from a Stepsy backup .json or a legacy .csv file.</string>
+    <string name="legacy_export_summary">Steps only (date,steps). For spreadsheets and older versions.</string>
+    <string name="import_unsupported">This backup was created using a newer version of StepMate. Update the app and try again.</string>
+    <string name="import_data_summary">Restore from a StepMate backup .json or a legacy .csv file.</string>
     <string name="import_invalid_file">This file is invalid</string>
     <string name="import_warning_title">Replace step data</string>
     <string name="import_warning_message">All existing data will be replaced with the imported data. Continue?</string>
-    <string name="import_warning_full">This will replace all your data, settings, and hourly data with the backup data.</string>
+    <string name="import_warning_full">This will replace all your data and settings with the backup data.</string>
     <string name="import_warning_csv">This will replace your step history with the contents of the backup file and clear hourly data.</string>
     <string name="section_import">Import</string>
     <string name="section_export">Export</string>
@@ -218,11 +145,13 @@
     <string name="about_stepsy">About</string>
     <string name="about_version">Version</string>
     <string name="about_source_code">Source code</string>
-    <string name="about_source_code_summary">github.com/nvllz/stepsy</string>
+    <string name="about_source_code_summary">github.com/KolyaKorruptis/StepMate</string>
     <string name="about_report_bug">Report a bug</string>
     <string name="about_author">Author</string>
     <string name="about_original_creator">Original idea</string>
     <string name="about_original_creator_summary">MotionMate by 0xf4b1</string>
+    <string name="about_based_on">Based on</string>
+    <string name="about_based_on_summary">Stepsy by nvllz</string>
     <string name="about_license">License</string>
     <string name="about_license_summary">GNU GPL v3.0</string>
 
@@ -256,32 +185,15 @@
     <string name="notification_description_live_update">Step count shown in the status bar while you walk</string>
     <string name="notification_step_counting_paused">Step counting is paused</string>
     <string name="notification_step_count_raw">%1$s · %2$.2f %3$s</string>
-    <string name="notification_step_goal_progress_title">%1$s / %2$s %3$s · %4$d%%</string>
-    <string name="notification_step_goal_progress">%1$.2f %2$s · %3$s kcal</string>
-    <string name="notification_step_goal_completed">Step goal reached!</string>
     <string name="step_counting_paused">Step counting paused</string>
     <string name="step_counting_resumed">Step counting resumed</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
 
     <!-- Notifications: goal and milestone alerts -->
-    <string name="channel_goal_desc">A hit when you reach your daily step goal</string>
-    <string name="channel_reminders_name">Encouraging reminders</string>
-    <string name="channel_reminders_desc">Get reminded as you close in on your goal</string>
-    <string name="goal_achieved_title">🎉 You Hit Your Goal!</string>
-    <string name="goal_achieved_message">You reached your step goal of %1$s!</string>
-    <string name="encouraging_title">Keep going!</string>
-    <string name="encouraging_early_1">Good start: %1$s of your goal done. %2$s to go.</string>
-    <string name="encouraging_early_2">You\'re moving! %1$s complete, %2$s left.</string>
-    <string name="encouraging_late_1">So close! %1$s done, just %2$s to go.</string>
-    <string name="encouraging_late_2">Final push: %1$s complete, %2$s left.</string>
-    <string name="milestone_notification_title">%s reached!</string>
-    <string name="milestone_notification_text">That\'s %s steps in total!\nKeep going.</string>
-    <string name="notification_description_milestone">Get notified when you reach step milestones</string>
     <string name="milestone_short_millions">%1$dM</string>
     <string name="milestone_short_millions_decimal">%.1fM</string>
     <string name="milestone_short_thousands">%1$dk</string>
-    <string name="mute_notifications_action">Mute</string>
 
     <!-- Pause step counting -->
     <string name="pause_step_counting">Pause step counting</string>
@@ -295,12 +207,6 @@
     <string name="step_counting_resumed_auto">Step counting resumed automatically</string>
 
     <!-- Announcement / star prompt bottom sheet -->
-    <string name="announcement_dismiss">Got it</string>
-    <string name="translate">Translate</string>
-    <string name="star_title">Enjoying this app?</string>
-    <string name="star_body">Stepsy is open source! If you find it useful, please give the project a star on Github. It helps others discover Stepsy and motivates me to keep improving it.</string>
-    <string name="star_button">Star on Github</string>
-    <string name="star_dismiss">No thanks</string>
 
     <!-- Onboarding: essentials -->
     <string name="onboarding_skip_setup">Skip setup</string>
@@ -315,9 +221,9 @@
     <string name="onboarding_status_off">Off</string>
 
     <!-- Onboarding: 1. welcome -->
-    <string name="onboarding_no_sensor">This phone doesn\'t report a step sensor, so Stepsy can\'t count here.</string>
+    <string name="onboarding_no_sensor">This phone doesn\'t report a step sensor, so StepMate can\'t count here.</string>
     <string name="onboarding_restore_title">Import step data</string>
-    <string name="onboarding_restore_summary">Restore a backup file \n[Stepsy, Path, Paseo]</string>
+    <string name="onboarding_restore_summary">Restore a backup file \n[StepMate, Stepsy, Path, Paseo]</string>
     <string name="onboarding_restore_busy">Restoring...</string>
     <string name="onboarding_restore_done_title">Backup restored</string>
     <plurals name="onboarding_restore_result">
@@ -327,27 +233,27 @@
 
     <!-- Onboarding: 2. activity recognition -->
     <string name="onboarding_steps_label">Physical Activity</string>
-    <string name="onboarding_steps_title">Allow Stepsy to detect your steps</string>
+    <string name="onboarding_steps_title">Allow StepMate to detect your steps</string>
     <string name="onboarding_steps_body">This permission is required to make use of your phone\'s step detection sensor.</string>
     <string name="onboarding_steps_idle">Not allowed yet</string>
     <string name="onboarding_steps_on">Allowed</string>
     <string name="onboarding_steps_denied">Not allowed</string>
     <string name="onboarding_steps_blocked">Blocked by Android</string>
     <string name="onboarding_steps_note_on">Take a few steps and watch the count grow.</string>
-    <string name="onboarding_steps_note_denied">Stepsy can\'t count until you enable this permission.</string>
+    <string name="onboarding_steps_note_denied">StepMate can\'t count until you enable this permission.</string>
     <string name="onboarding_steps_note_blocked">Android won\'t show that prompt again. You\'ll have to allow access to the permission in app\'s settings manually.</string>
 
     <!-- Onboarding: 3. battery -->
     <string name="onboarding_pocket_label">Battery</string>
     <string name="onboarding_pocket_title">Count reliably in your pocket</string>
-    <string name="onboarding_pocket_body">Android may stop Stepsy from tracking sensor changes in the background to save battery. To keep your step count in tact you\'ll need to turn off battery optimization for this app. It uses a low-power sensor and efficiently handles the data when you walk. The battery drain should be minimal.</string>
+    <string name="onboarding_pocket_body">Android may stop StepMate from tracking sensor changes in the background to save battery. To keep your step count in tact you\'ll need to turn off battery optimization for this app. It uses a low-power sensor and efficiently handles the data when you walk. The battery drain should be minimal.</string>
     <string name="onboarding_pocket_row">Battery optimization</string>
     <string name="onboarding_pocket_on">Allowed for background work</string>
     <string name="onboarding_pocket_off">Not allowed for background work</string>
-    <string name="onboarding_pocket_note_on">Done! Stepsy keeps counting while your phone sleeps. Some phones add their own battery rules on top; if counts still stall, make sure Stepsy is allowed to run in background on your device.</string>
+    <string name="onboarding_pocket_note_on">Done! StepMate keeps counting while your phone sleeps. Some phones add their own battery rules on top; if counts still stall, make sure StepMate is allowed to run in background on your device.</string>
     <string name="onboarding_pocket_note_tried">You can adjust it later in settings.</string>
-    <string name="onboarding_pocket_note_manual">This phone has no one-tap prompt. Find Stepsy in the following list and choose "Unrestricted" or "Don\'t optimize".</string>
-    <string name="onboarding_pocket_note_none">This phone didn\'t open a battery settings screen. Look under Settings > Apps > Stepsy > Battery.</string>
+    <string name="onboarding_pocket_note_manual">This phone has no one-tap prompt. Find StepMate in the following list and choose "Unrestricted" or "Don\'t optimize".</string>
+    <string name="onboarding_pocket_note_none">This phone didn\'t open a battery settings screen. Look under Settings > Apps > StepMate > Battery.</string>
 
     <!-- Onboarding: 4. height and weight -->
     <string name="onboarding_body_label">About you</string>
@@ -360,7 +266,7 @@
     <string name="onboarding_goal_title">Picking a daily goal</string>
     <string name="onboarding_goal_body">Fill the progress bar on the home screen each day! You can select a preset, set your own, or switch it off entirely. You can adjust it dynamically as you wish, this setting doesn\t affect your step data.</string>
     <string name="onboarding_goal_preview">~%1$s %2$s and %3$d kcal / day</string>
-    <string name="onboarding_reminders_summary">Optional progress in live notification, encouraging reminders as you come near the step goal and more. Recommended.</string>
+    <string name="onboarding_reminders_summary">Lets StepMate show today\'s step count in a notification. Recommended.</string>
     <string name="onboarding_reminders_on">Allowed</string>
     <string name="onboarding_reminders_blocked">Blocked by Android. Tap to open notification settings</string>
 
@@ -368,7 +274,7 @@
     <string name="onboarding_card_dismiss">Dismiss</string>
     <string name="onboarding_card_activity_title">Grant access to activity</string>
     <string name="onboarding_card_battery_title">Stability in the background</string>
-    <string name="onboarding_card_battery_summary">Stepsy is lightweight by design, but your system may prevent it from counting steps reliably. Allow the app to work in the background.</string>
+    <string name="onboarding_card_battery_summary">StepMate is lightweight by design, but your system may prevent it from counting steps reliably. Allow the app to work in the background.</string>
     <string name="onboarding_strip_title">Not counting steps</string>
     <string name="onboarding_strip_summary">Tap to allow step detection.</string>
     <string name="onboarding_welcome_headline_b">Lightweight step counter.</string>
@@ -378,60 +284,4 @@
     <string name="onboarding_welcome_point_pressure">Make progress without pressure</string>
 
     <!-- Screen: Reports -->
-    <string name="reports_title">Reports</string>
-    <string name="reports_year">Year</string>
-    <string name="reports_previous">Previous period</string>
-    <string name="reports_next">Next period</string>
-    <string name="reports_so_far">So far</string>
-    <string name="reports_daily_steps">Daily steps</string>
-    <string name="reports_by_week">Average by week</string>
-    <string name="reports_by_month">Average by month</string>
-    <string name="reports_time_of_day">Time of day</string>
-    <string name="reports_milestones">New milestones</string>
-    <string name="reports_days_logged">%1$d of %2$d days logged</string>
-    <string name="reports_of" translatable="false">%1$d of %2$d</string>
-    <string name="reports_empty_all">Nothing to report yet. Come back after a day or two of walking.</string>
-    <string name="reports_empty_period">No steps recorded in this period</string>
-    <string name="reports_vs_same">About the same as %1$s</string>
-    <string name="reports_vs_same_pace">About the same as %1$s at this point</string>
-    <string name="reports_vs_diff">%1$s vs %2$s</string>
-    <string name="reports_vs_diff_pace">%1$s vs %2$s at this point</string>
-    <string name="reports_prev_week">last week</string>
-    <string name="reports_prev_month">last month</string>
-    <string name="reports_prev_year">last year</string>
-    <plurals name="reports_prev_custom">
-        <item quantity="one">the previous day</item>
-        <item quantity="other">the previous %d days</item>
-    </plurals>
-    <string name="reports_best_year">Your best year so far</string>
-    <string name="reports_best_month_ever">Your best month so far</string>
-    <string name="reports_best_month_year">Your best month this year</string>
-    <string name="reports_best_week_ever">Your best week so far</string>
-    <string name="reports_best_week_year">Your best week this year</string>
-    <string name="reports_streak_record">New longest goal streak: %1$s</string>
-    <string name="reports_streak_record_ongoing">New longest goal streak: %1$s and counting</string>
-    <string name="reports_top_day">%1$s was your #%2$d best day ever</string>
-    <string name="reports_active_weekday">Your most active weekday is %1$s</string>
-    <string name="reports_goal_after_gap">First goal day in %1$s</string>
-    <string name="reports_goal_first_ever">First day you reached your goal</string>
-    <string name="reports_goal_days_line">Goal reached on %1$d of %2$d days</string>
-    <string name="reports_stat_best_day">Best day</string>
-    <string name="reports_stat_goal_run">Longest goal run</string>
-    <string name="reports_part_night">Night</string>
-    <string name="reports_part_morning">Morning</string>
-    <string name="reports_part_afternoon">Afternoon</string>
-    <string name="reports_part_evening">Evening</string>
-    <plurals name="reports_weeks_count">
-        <item quantity="one">%d week</item>
-        <item quantity="other">%d weeks</item>
-    </plurals>
-    <string name="reports_rhythm_night">You mostly walk at night</string>
-    <string name="reports_rhythm_morning">You mostly walk in the morning</string>
-    <string name="reports_rhythm_afternoon">You mostly walk in the afternoon</string>
-    <string name="reports_rhythm_evening">You mostly walk in the evening</string>
-    <string name="reports_rhythm_balanced">You walk evenly through the day</string>
-    <string name="reports_hourly_coverage">%1$d of %2$d days with hourly data</string>
-    <string name="reports_rhythm_not_enough">Not enough hourly data in this period to show when you walk</string>
-    <string name="reports_custom_pick">Choose a range</string>
-    <string name="reports_custom_max">Ranges can span up to %1$d days</string>
 </resources>
