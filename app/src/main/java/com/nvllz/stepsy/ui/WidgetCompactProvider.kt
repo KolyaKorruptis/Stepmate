@@ -5,114 +5,33 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import android.util.TypedValue
-import android.view.View
 import android.widget.RemoteViews
-import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import com.nvllz.stepsy.R
-import com.nvllz.stepsy.ui.widgetconfig.WidgetConfigType
-import com.nvllz.stepsy.ui.widgetconfig.WidgetConfigValues
-import com.nvllz.stepsy.ui.widgetconfig.WidgetPrefs
 import com.nvllz.stepsy.util.AppPreferences
-import com.nvllz.stepsy.util.Util
+import java.text.NumberFormat
 
+/**
+ * The "Steps" widget: today's step count, nothing else. Colours come from the layout
+ * (light/dark and the phone's Material You colours); the text sizes itself to the widget.
+ */
 class WidgetCompactProvider : AppWidgetProvider() {
 
     companion object {
-
-        private fun themedContext(context: Context, themeMode: String): Context {
-            val uiMode = when (themeMode) {
-                "light" -> Configuration.UI_MODE_NIGHT_NO
-                "dark"  -> Configuration.UI_MODE_NIGHT_YES
-                else    -> context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            }
-            val currentNightMode = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            if (uiMode == currentNightMode) return context
-            val config = Configuration(context.resources.configuration)
-            config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or uiMode
-            return context.createConfigurationContext(config)
-        }
-
-        fun buildRemoteViews(
-            context: Context,
-            steps: Int,
-            values: WidgetConfigValues,
-        ): RemoteViews {
-            val remoteViews = RemoteViews(context.packageName, R.layout.widget_compact)
-
-            val distanceStr = context.getString(
-                R.string.distance_today,
-                Util.stepsToDistance(steps),
-                Util.distanceUnit()
-            )
-
-            remoteViews.setTextViewText(R.id.widget_compact_steps, values.stepCountFormat.format(context, steps))
-            remoteViews.setTextViewText(R.id.widget_compact_distance, distanceStr)
-
-            val scaleFactor = values.textScale / 100f
-            val resolvedContext = themedContext(context, values.themeMode.pref)
-
-            if (values.useDynamicColors && android.os.Build.VERSION.SDK_INT >= 31) {
-                val primaryColor = ContextCompat.getColor(resolvedContext, R.color.widgetPrimary)
-                val secondaryColor = ContextCompat.getColor(resolvedContext, R.color.widgetSecondary)
-                val bgColor = ContextCompat.getColor(resolvedContext, R.color.widgetBackground)
-                val alphaBgColor = ColorUtils.setAlphaComponent(bgColor, (255 * (values.opacity / 100f)).toInt())
-
-                remoteViews.setViewVisibility(R.id.widget_compact_background, View.GONE)
-                remoteViews.setInt(R.id.widget_compact_container, "setBackgroundColor", alphaBgColor)
-                remoteViews.setTextColor(R.id.widget_compact_steps, primaryColor)
-                remoteViews.setTextColor(R.id.widget_compact_distance, secondaryColor)
-            } else {
-                remoteViews.setViewVisibility(R.id.widget_compact_background, View.GONE)
-                val primaryColor = ContextCompat.getColor(resolvedContext, R.color.widgetPrimary_default)
-                val secondaryColor = ContextCompat.getColor(resolvedContext, R.color.widgetSecondary_default)
-                val bgColor = ContextCompat.getColor(resolvedContext, R.color.widgetBackground_default)
-                val alphaBgColor = ColorUtils.setAlphaComponent(bgColor, (255 * (values.opacity / 100f)).toInt())
-
-                remoteViews.setInt(R.id.widget_compact_container, "setBackgroundColor", alphaBgColor)
-                remoteViews.setTextColor(R.id.widget_compact_steps, primaryColor)
-                remoteViews.setTextColor(R.id.widget_compact_distance, secondaryColor)
-            }
-
-            remoteViews.setTextViewTextSize(
-                R.id.widget_compact_steps,
-                TypedValue.COMPLEX_UNIT_SP,
-                24f * scaleFactor
-            )
-            remoteViews.setTextViewTextSize(
-                R.id.widget_compact_distance,
-                TypedValue.COMPLEX_UNIT_SP,
-                14f * scaleFactor
-            )
-
-            return remoteViews
-        }
-
         fun updateWidget(context: Context, appWidgetId: Int, steps: Int) {
-            val values = WidgetPrefs(context, appWidgetId)
-                .load(WidgetConfigType.COMPACT.defaultStepCountFormat)
-            val remoteViews = buildRemoteViews(context, steps, values)
-
-            val intent = Intent(context, MainActivity::class.java)
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                appWidgetId,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE
-            )
-            remoteViews.setOnClickPendingIntent(R.id.widget_compact_container, pendingIntent)
-
-            AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, remoteViews)
+            val views = RemoteViews(context.packageName, R.layout.widget_compact)
+            views.setTextViewText(R.id.widget_compact_steps, NumberFormat.getIntegerInstance().format(steps))
+            views.setOnClickPendingIntent(R.id.widget_compact_container, openAppIntent(context, appWidgetId))
+            AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, views)
         }
+
+        internal fun openAppIntent(context: Context, requestCode: Int): PendingIntent =
+            PendingIntent.getActivity(
+                context, requestCode, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            )
     }
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val steps = AppPreferences.steps
-
-        appWidgetIds.forEach { id ->
-            updateWidget(context, id, steps)
-        }
+        appWidgetIds.forEach { updateWidget(context, it, steps) }
     }
 }

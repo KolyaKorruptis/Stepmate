@@ -88,43 +88,6 @@
                 android:value="com.nvllz.stepsy.ui.MainActivity" />
         </activity>
 
-        <!-- Widget Config Activities -->
-        <activity
-            android:name=".ui.WidgetIconConfigureActivity"
-            android:excludeFromRecents="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name=".ui.WidgetCompactConfigureActivity"
-            android:excludeFromRecents="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name=".ui.WidgetPlainConfigureActivity"
-            android:excludeFromRecents="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name=".ui.WidgetRingConfigureActivity"
-            android:excludeFromRecents="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
-
         <!-- Tile dialog activity -->
         <activity
             android:name=".ui.TileDialogActivity"
@@ -192,21 +155,9 @@
 
         <!-- Widgets -->
         <receiver
-            android:name=".ui.WidgetIconProvider"
-            android:exported="true"
-            android:label="Steps/Distance">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_icon_info" />
-        </receiver>
-
-        <receiver
             android:name=".ui.WidgetCompactProvider"
             android:exported="true"
-            android:label="Compact">
+            android:label="@string/widget_steps">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -216,21 +167,9 @@
         </receiver>
 
         <receiver
-            android:name=".ui.WidgetPlainProvider"
-            android:exported="true"
-            android:label="Plain">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_plain_info" />
-        </receiver>
-
-        <receiver
             android:name=".ui.WidgetRingProvider"
             android:exported="true"
-            android:label="Ring">
+            android:label="@string/widget_ring">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

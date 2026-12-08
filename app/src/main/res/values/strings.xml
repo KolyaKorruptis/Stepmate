@@ -140,15 +140,6 @@
     <string name="about_license_summary">GNU GPL v3.0</string>
 
     <!-- Widgets -->
-    <string name="widget_pref_invert_bg">Invert background color</string>
-    <string name="widget_pref_dynamic_colors">Dynamic Colors</string>
-    <string name="widget_pref_step_count_format">Step count format</string>
-    <string name="widget_step_count_format_plain">Plain</string>
-    <string name="widget_step_count_format_delimited">Formatted</string>
-    <string name="widget_step_count_format_short">Shortened</string>
-    <string name="widget_pref_text_scale">Content Scale</string>
-    <string name="widget_pref_bg_opacity">Background Opacity</string>
-    <string name="widget_pref_btn_save">Save</string>
 
     <!-- Units -->
     <string name="unit_ft">ft</string>
@@ -265,4 +256,6 @@
     <string name="onboarding_welcome_point_pressure">Make progress without pressure</string>
 
     <!-- Screen: Reports -->
+    <string name="widget_steps">Steps</string>
+    <string name="widget_ring">Goal ring</string>
 </resources>

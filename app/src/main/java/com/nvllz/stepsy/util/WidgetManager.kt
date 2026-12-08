@@ -6,8 +6,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.nvllz.stepsy.ui.WidgetCompactProvider
-import com.nvllz.stepsy.ui.WidgetIconProvider
-import com.nvllz.stepsy.ui.WidgetPlainProvider
 import com.nvllz.stepsy.ui.WidgetRingProvider
 
 object WidgetManager {
@@ -47,18 +45,6 @@ object WidgetManager {
             ComponentName(context, WidgetCompactProvider::class.java)
         ).forEach { widgetId ->
             WidgetCompactProvider.updateWidget(context, widgetId, steps)
-        }
-
-        appWidgetManager.getAppWidgetIds(
-            ComponentName(context, WidgetIconProvider::class.java)
-        ).forEach { widgetId ->
-            WidgetIconProvider.updateWidget(context, widgetId, steps)
-        }
-
-        appWidgetManager.getAppWidgetIds(
-            ComponentName(context, WidgetPlainProvider::class.java)
-        ).forEach { widgetId ->
-            WidgetPlainProvider.updateWidget(context, widgetId, steps)
         }
 
         appWidgetManager.getAppWidgetIds(

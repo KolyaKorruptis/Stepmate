@@ -15,9 +15,6 @@
     <color name="widgetPrimary">#E9E9E9</color>
     <color name="widgetSecondary">#BCBCBC</color>
     <color name="widgetBackground">#80000000</color>
-    <color name="widgetPrimary_default">#E9E9E9</color>
-    <color name="widgetSecondary_default">#BCBCBC</color>
-    <color name="widgetBackground_default">#80000000</color>
 
     <color name="colorDialogSurface">#090909</color>
     <color name="colorMuted">#12999999</color>
