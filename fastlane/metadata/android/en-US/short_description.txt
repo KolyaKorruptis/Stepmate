@@ -1,1 +1,1 @@
-Lightweight step counting app
+Simple, private step counter
