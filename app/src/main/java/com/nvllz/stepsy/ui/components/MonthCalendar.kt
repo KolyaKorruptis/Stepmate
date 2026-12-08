@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,30 +21,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.monthTitle
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -102,7 +90,7 @@ fun MonthCalendar(
                     Modifier.weight(1f).clip(CircleShape)
                         .clickable { onMonthClick(shown.year, shown.monthValue) }
                         .padding(vertical = 6.dp),
-                    fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center,
                 )
                 if (count > 1) {
                     Box(
@@ -129,7 +117,7 @@ fun MonthCalendar(
         Row(Modifier.padding(vertical = 8.dp)) {
             (0L until 7L).forEach {
                 Text(firstDay.plus(it).getDisplayName(DayStyle.NARROW_STANDALONE, Locale.getDefault()), Modifier.weight(1f),
-                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
         HorizontalPager(pager, beyondViewportPageCount = 1) { page ->
@@ -155,7 +143,7 @@ fun MonthCalendar(
                                     )
                                     {
                                         Text(
-                                            day.toString(), fontSize = 14.sp,
+                                            day.toString(), style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = if (outline && (date == maxDate || date == selected)) FontWeight.Bold else FontWeight.Normal,
                                             color = (if (filled) Color.Black else onSurface)
                                                 .copy(alpha = if (enabled) 1f else 0.3f),

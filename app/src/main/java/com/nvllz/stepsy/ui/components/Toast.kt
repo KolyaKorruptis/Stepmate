@@ -10,16 +10,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,16 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.nvllz.stepsy.R
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import kotlinx.coroutines.delay
 
 enum class ToastKind { SUCCESS, ERROR, INFO }
@@ -116,34 +105,14 @@ fun ToastHost(state: ToastState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ToastPill(message: ToastMessage, onClick: () -> Unit, maxWidth: Dp = 420.dp) {
-    val (icon, tint) = when (message.kind) {
-        ToastKind.SUCCESS -> R.drawable.ic_toast_success to StepsyTheme.colors.goal
-        ToastKind.ERROR -> R.drawable.ic_toast_error to MaterialTheme.colorScheme.error
-        ToastKind.INFO -> R.drawable.ic_info to StepsyTheme.colors.accent
-    }
-    val shape = RoundedCornerShape(24.dp)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+private fun ToastPill(message: ToastMessage, onClick: () -> Unit, maxWidth: Dp = 560.dp) {
+    Snackbar(
+        Modifier
+            .padding(horizontal = 16.dp, vertical = 16.dp)
             .widthIn(max = maxWidth)
-            .shadow(6.dp, shape)
-            .shadow(20.dp, shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer, shape)
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), shape)
             .clickable(onClick = onClick)
-            .semantics { liveRegion = LiveRegionMode.Polite }
-            .padding(start = 14.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
+            .semantics { liveRegion = LiveRegionMode.Polite },
     ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier
-                .padding(end = 10.dp)
-                .size(20.dp),
-        )
-        Text(message.text, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+        Text(message.text)
     }
 }

@@ -1,5 +1,6 @@
 package com.nvllz.stepsy.ui
 
+import androidx.compose.material3.OutlinedTextField
 import android.content.Context
 import android.app.Activity
 import android.content.Intent
@@ -11,7 +12,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,13 +21,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -40,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -56,7 +52,7 @@ import com.nvllz.stepsy.service.isPlayServicesAvailable
 import com.nvllz.stepsy.ui.components.ChoiceDialog
 import com.nvllz.stepsy.ui.components.LocalToast
 import com.nvllz.stepsy.ui.components.NumberFieldDialog
-import com.nvllz.stepsy.ui.components.PillSelector
+import com.nvllz.stepsy.ui.components.SegmentedSelector
 import com.nvllz.stepsy.ui.components.ScreenHeader
 import com.nvllz.stepsy.ui.components.SectionLabel
 import com.nvllz.stepsy.ui.components.SettingDivider
@@ -66,7 +62,6 @@ import com.nvllz.stepsy.ui.components.StepsyDialog
 import com.nvllz.stepsy.ui.components.SwitchSetting
 import com.nvllz.stepsy.ui.components.ToastKind
 import com.nvllz.stepsy.ui.components.ToastState
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.DebugTools
 import com.nvllz.stepsy.util.MockData
@@ -131,7 +126,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(StepsyTheme.colors.background).statusBarsPadding(),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding(),
     ) {
         ScreenHeader(stringResource(R.string.settings), onBack)
 
@@ -174,7 +169,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     onClick = null,
                     trailing = {},
                 )
-                PillSelector(
+                SegmentedSelector(
                     options = themeOptions,
                     selected = storedTheme,
                     onSelect = { chosen ->
@@ -189,10 +184,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                             "system" -> R.drawable.ic_theme
                             "light" -> R.drawable.ic_theme_light
                             "dark" -> R.drawable.ic_theme_dark
-                            else -> null
+                            else -> R.drawable.ic_theme
                         }
                     },
-                    chipPadding = PaddingValues(horizontal = 28.dp, vertical = 7.dp),
                     modifier = Modifier.padding(start = 56.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
                 )
             }
@@ -381,7 +375,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 },
             ) {
                 Text(stringResource(R.string.mock_data_message))
-                PillSelector(
+                SegmentedSelector(
                     options = listOf(
                         180 to stringResource(R.string.mock_data_6_mo),
                         365 to stringResource(R.string.mock_data_1_y),
@@ -391,7 +385,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                     onSelect = { mockDays = it },
                     modifier = Modifier.fillMaxWidth().padding(top = 18.dp),
                 )
-                PillSelector(
+                SegmentedSelector(
                     options = listOf(
                         MockEffort.BEGINNER to stringResource(R.string.mock_data_effort_beginner),
                         MockEffort.AVERAGE to stringResource(R.string.mock_data_effort_average),
@@ -553,23 +547,15 @@ private fun NumberField(
         if (focusOnMount) focus.requestFocus()
     }
     var text by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
-    TextField(
+    OutlinedTextField(
         value = text,
         onValueChange = { next ->
             val filtered = next.text.filter(Char::isDigit)
             text = next.copy(text = filtered, selection = TextRange(filtered.length))
             digitsOnly(filtered)
         },
-        suffix = suffix?.let { { Text(it, color = StepsyTheme.colors.accent) } },
+        suffix = suffix?.let { { Text(it) } },
         singleLine = true,
-        shape = RoundedCornerShape(16.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = StepsyTheme.colors.muted,
-            unfocusedContainerColor = StepsyTheme.colors.muted,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = MaterialTheme.colorScheme.onSurface,
-        ),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier.then(if (focusOnMount) Modifier.focusRequester(focus) else Modifier),
     )

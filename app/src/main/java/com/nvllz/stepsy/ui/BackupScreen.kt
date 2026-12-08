@@ -1,5 +1,6 @@
 package com.nvllz.stepsy.ui
 
+import androidx.compose.material3.MaterialTheme
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -49,7 +50,6 @@ import com.nvllz.stepsy.ui.components.SettingGroup
 import com.nvllz.stepsy.ui.components.SettingRow
 import com.nvllz.stepsy.ui.components.ToastKind
 import com.nvllz.stepsy.ui.components.ToastState
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.BackupExport
 import com.nvllz.stepsy.util.BackupImport
@@ -293,7 +293,7 @@ fun BackupScreen(onBack: () -> Unit) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(StepsyTheme.colors.background).statusBarsPadding(),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding(),
     ) {
         ScreenHeader(stringResource(R.string.header_data_backup), onBack)
 

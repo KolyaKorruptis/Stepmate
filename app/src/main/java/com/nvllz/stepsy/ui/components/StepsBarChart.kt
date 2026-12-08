@@ -20,20 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.nvllz.stepsy.ui.theme.Chivo
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.Util
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -61,16 +54,16 @@ fun StepsBarChart(
     val axis by animateFloatAsState(targetMax, spring(0.6f, Spring.StiffnessLow), label = "axis")
 
     val onSurface = MaterialTheme.colorScheme.onSurface
-    val pillBase = StepsyTheme.colors.background
-    val pillOverlay = StepsyTheme.colors.muted
+    val pillBase = MaterialTheme.colorScheme.surfaceContainer
+    val pillOverlay = MaterialTheme.colorScheme.surfaceContainerHighest
     val colors = values.map { v ->
         animateColorAsState(StepColors.forSteps(v, goal), tween(350), label = "c").value
     }
 
     val measurer = rememberTextMeasurer()
-    val axisGray = Color(0xFF888888)
-    val small = TextStyle(color = axisGray, fontSize = 11.sp, fontFamily = Chivo)
-    val label = small.copy(fontSize = 12.sp)
+    val small = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val label = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val goalLine = MaterialTheme.colorScheme.outline
     val stagger = if (n > 1) minOf(0.07f, 0.5f / (n - 1)) else 0f
     fun growth(i: Int) = EaseOutBack.transform(((appear.value - i * stagger) / (1f - stagger * (n - 1))).coerceIn(0f, 1f))
 
@@ -109,7 +102,7 @@ fun StepsBarChart(
 
         if (goal > 0) {
             val y = base - goal / axis * (base - top)
-            drawLine(axisGray.copy(alpha = 0.4f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx(),
+            drawLine(goalLine, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(24f, 12f)))
         }
         animated.forEachIndexed { i, a ->

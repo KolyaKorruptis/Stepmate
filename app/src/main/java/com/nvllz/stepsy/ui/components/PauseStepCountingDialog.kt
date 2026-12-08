@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,14 +20,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nvllz.stepsy.R
-import com.nvllz.stepsy.ui.theme.Chivo
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.Util
 import java.util.Calendar
 
@@ -92,8 +86,8 @@ private fun PauseCard(
 ) {
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(StepsyTheme.colors.muted)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = 8.dp, vertical = 14.dp),
@@ -103,22 +97,21 @@ private fun PauseCard(
         if (hero) {
             Text(
                 "∞",
-                fontSize = 20.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, fontFamily = Chivo,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center,
             )
         } else {
             Text(
                 title,
-                fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = Chivo,
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center,
             )
         }
         if (subtitle.isNotEmpty()) {
             Text(
                 subtitle,
-                fontSize = 12.sp, lineHeight = 15.sp,
-                color = StepsyTheme.colors.accent, textAlign = TextAlign.Center,
-                style = LocalTextStyle.current.copy(
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodySmall.copy(
                     lineBreak = LineBreak(
                         strictness = LineBreak.Strictness.Default,
                         wordBreak = LineBreak.WordBreak.Default,

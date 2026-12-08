@@ -8,7 +8,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,9 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -47,10 +42,7 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -63,13 +55,10 @@ fun <T> PillSelector(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
-    iconOf: ((T) -> Int?)? = null,
     chipPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
-    containerColor: Color? = null,
-    elevated: Boolean = false,
     alignment: Alignment = Alignment.Center,
 ) {
-    val onSurface = MaterialTheme.colorScheme.onSurface
+    val scheme = MaterialTheme.colorScheme
     val idx = options.indexOfFirst { it.first == selected }
     var lastIdx by remember { mutableIntStateOf(if (idx >= 0) idx else 0) }
     if (idx >= 0) lastIdx = idx
@@ -111,20 +100,11 @@ fun <T> PillSelector(
     ) {
         Row(
             Modifier.onSizeChanged { rowWidth = it.width }
-                .then(
-                    if (elevated) Modifier
-                        .shadow(6.dp, CircleShape)
-                        .shadow(20.dp, CircleShape)
-                    else Modifier
-                )
-                .clip(CircleShape).background(containerColor ?: StepsyTheme.colors.muted)
-                .then(
-                    if (elevated) Modifier.border(1.dp, onSurface.copy(alpha = 0.16f), CircleShape) else Modifier
-                )
+                .clip(CircleShape).background(scheme.surfaceContainerHigh)
                 .horizontalScroll(scroll).padding(4.dp)
                 .drawBehind {
                     drawRoundRect(
-                        onSurface, topLeft = Offset(x.value, 0f), size = Size(w.value, h.value),
+                        scheme.secondaryContainer, topLeft = Offset(x.value, 0f), size = Size(w.value, h.value),
                         cornerRadius = CornerRadius(h.value / 2), alpha = visible,
                     )
                 },
@@ -132,7 +112,7 @@ fun <T> PillSelector(
             options.forEachIndexed { i, (value, label) ->
                 val active = i == idx
                 val ink by animateColorAsState(
-                    if (active) StepsyTheme.colors.background else StepsyTheme.colors.accent,
+                    if (active) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
                     tween(200), label = "pillInk",
                 )
                 val chipModifier = Modifier
@@ -148,20 +128,11 @@ fun <T> PillSelector(
                     )
                     .semantics { this.selected = active }
                     .padding(chipPadding)
-                val chipIcon = iconOf?.invoke(value)
-                if (chipIcon != null) {
-                    Icon(
-                        painterResource(chipIcon), contentDescription = label,
-                        tint = ink, modifier = chipModifier.size(20.dp),
-                    )
-                } else {
-                    Text(
-                        label, fontSize = 14.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
-                        color = ink, maxLines = 1,
-                        modifier = chipModifier,
-                    )
-                }
+                Text(
+                    label, style = MaterialTheme.typography.labelLarge,
+                    color = ink, maxLines = 1,
+                    modifier = chipModifier,
+                )
             }
         }
     }

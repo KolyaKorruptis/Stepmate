@@ -25,13 +25,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -69,16 +68,13 @@ import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.BodyHeightImperialDialog
 import com.nvllz.stepsy.ui.bodyHeightText
 import com.nvllz.stepsy.ui.components.NumberFieldDialog
-import com.nvllz.stepsy.ui.components.PillSelector
+import com.nvllz.stepsy.ui.components.SegmentedSelector
 import com.nvllz.stepsy.ui.components.PrimaryButton
 import com.nvllz.stepsy.ui.components.SecondaryButton
 import com.nvllz.stepsy.ui.components.SettingDivider
 import com.nvllz.stepsy.ui.components.SettingGroup
 import com.nvllz.stepsy.ui.components.SettingRow
 import com.nvllz.stepsy.ui.components.StepsyDialog
-import com.nvllz.stepsy.ui.components.fieldColors
-import com.nvllz.stepsy.ui.theme.Chivo
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.TrackingAccess.Ask
 import com.nvllz.stepsy.util.Util
@@ -108,20 +104,18 @@ internal fun PageScaffold(
 @Composable
 internal fun PageText(label: String, title: String, body: String) {
     Text(
-        label.uppercase(),
-        fontSize = 12.sp, letterSpacing = 2.sp,
-        fontWeight = FontWeight.SemiBold, color = StepsyTheme.colors.accent,
+        label,
+        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(top = 16.dp),
     )
     Text(
         title,
-        fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 6.dp),
+        style = MaterialTheme.typography.headlineSmall,
+        modifier = Modifier.padding(top = 8.dp),
     )
     Text(
         body,
-        fontSize = 15.sp, lineHeight = 21.sp,
-        fontWeight = FontWeight.Light,
+        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 10.dp, bottom = 16.dp),
     )
 }
@@ -130,9 +124,9 @@ internal fun PageText(label: String, title: String, body: String) {
 internal fun PageNote(text: String, center: Boolean = false) {
     Text(
         text,
-        fontSize = 13.sp, lineHeight = 18.sp, color = StepsyTheme.colors.accent,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = if (center) TextAlign.Center else null,
-        style = TextStyle(
+        style = MaterialTheme.typography.bodyMedium.copy(
             lineBreak = LineBreak(
                 strictness = LineBreak.Strictness.Default,
                 wordBreak = LineBreak.WordBreak.Default,
@@ -181,7 +175,7 @@ internal fun StatusMark(on: Boolean) {
     ) {
         Icon(
             painterResource(R.drawable.ic_check), null,
-            tint = StepsyTheme.colors.background,
+            tint = MaterialTheme.colorScheme.surface,
             modifier = Modifier.size(16.dp).graphicsLayer { alpha = check },
         )
     }
@@ -275,7 +269,7 @@ private fun WelcomeHeadline(compact: Boolean) {
         Text(
             stringResource(R.string.app_name),
             style = TextStyle(
-                fontFamily = Chivo, fontWeight = FontWeight.Bold, fontSize = nameSize,
+                fontWeight = FontWeight.Bold, fontSize = nameSize,
                 lineHeight = nameLine,
                 color = MaterialTheme.colorScheme.onSurface,
             ),
@@ -283,9 +277,9 @@ private fun WelcomeHeadline(compact: Boolean) {
         Text(
             stringResource(R.string.onboarding_welcome_headline_b),
             style = TextStyle(
-                fontFamily = Chivo, fontWeight = FontWeight.SemiBold, fontSize = subSize,
+                fontWeight = FontWeight.Normal, fontSize = subSize,
                 lineHeight = subLine,
-                color = StepsyTheme.colors.accent,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
             modifier = Modifier.padding(top = 2.dp),
         )
@@ -304,7 +298,7 @@ private fun FeatureBullets(compact: Boolean) {
                 stringResource(it),
                 textAlign = TextAlign.Center,
                 style = TextStyle(
-                    fontFamily = Chivo, fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Medium,
                     fontSize = if (compact) 17.sp else 20.sp,
                     lineHeight = if (compact) 22.sp else 26.sp,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -467,7 +461,7 @@ internal fun YouPage(onDone: () -> Unit) {
                 stringResource(R.string.onboarding_you_body),
             )
             Spacer(Modifier.height(8.dp))
-            PillSelector(
+            SegmentedSelector(
                 options = unitOptions,
                 selected = if (imperial) "imperial" else "metric",
                 onSelect = { chosen ->
@@ -486,17 +480,16 @@ internal fun YouPage(onDone: () -> Unit) {
                 )
             }
             Text(
-                stringResource(R.string.onboarding_goal_label).uppercase(),
-                fontSize = 12.sp, letterSpacing = 2.sp,
-                fontWeight = FontWeight.SemiBold, color = StepsyTheme.colors.accent,
+                stringResource(R.string.onboarding_goal_label),
+                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(start = 4.dp, top = 28.dp),
             )
             Text(
                 stringResource(R.string.onboarding_goal_hint),
-                fontSize = 13.sp, lineHeight = 18.sp, color = StepsyTheme.colors.accent,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 12.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 12.dp),
             )
-            PillSelector(
+            SegmentedSelector(
                 options = goalOptions,
                 selected = if (goalOptions.any { it.first == goal }) goal else -1,
                 onSelect = { chosen -> if (chosen < 0) customGoalOpen = true else writeGoal(chosen) },
@@ -562,12 +555,10 @@ private fun OnboardingGoalDialog(initial: Int, onSave: (Int) -> Unit, onDismiss:
         onConfirm = { parsed?.let(onSave) },
         confirmEnabled = parsed != null,
     ) {
-        TextField(
+        OutlinedTextField(
             value = value,
             onValueChange = { value = it },
             singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            colors = fieldColors(),
             placeholder = { Text(stringResource(R.string.daily_goal_hint)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth().focusRequester(focus),

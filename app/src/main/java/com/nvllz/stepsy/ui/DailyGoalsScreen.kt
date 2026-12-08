@@ -1,5 +1,6 @@
 package com.nvllz.stepsy.ui
 
+import com.nvllz.stepsy.ui.components.Eyebrow
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
@@ -11,22 +12,19 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.DisposableEffect
@@ -49,13 +47,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -65,16 +60,13 @@ import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.ui.components.ChoiceDialog
 import com.nvllz.stepsy.ui.components.CountText
 import com.nvllz.stepsy.ui.components.Panel
-import com.nvllz.stepsy.ui.components.PillSelector
+import com.nvllz.stepsy.ui.components.SegmentedSelector
 import com.nvllz.stepsy.ui.components.ScreenHeader
 import com.nvllz.stepsy.ui.components.SectionLabel
 import com.nvllz.stepsy.ui.components.SettingDivider
 import com.nvllz.stepsy.ui.components.SettingGroup
 import com.nvllz.stepsy.ui.components.SettingRow
 import com.nvllz.stepsy.ui.components.StepsyDialog
-import com.nvllz.stepsy.ui.components.fieldColors
-import com.nvllz.stepsy.ui.theme.Chivo
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.NotificationChannels
 import com.nvllz.stepsy.util.Util
@@ -124,7 +116,7 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(StepsyTheme.colors.background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding()) {
         ScreenHeader(stringResource(R.string.daily_goals), onBack)
 
         Column(
@@ -236,7 +228,7 @@ private fun GoalHero(goal: Int, onEdit: () -> Unit, onPick: (Int) -> Unit) {
     val options = presets + (-1 to custom)
 
     Panel(
-        Modifier.clip(RoundedCornerShape(24.dp)).clickable(
+        Modifier.clip(MaterialTheme.shapes.extraLarge).clickable(
             onClickLabel = stringResource(R.string.daily_goal_target),
             role = Role.Button,
             onClick = onEdit,
@@ -263,34 +255,22 @@ private fun GoalHero(goal: Int, onEdit: () -> Unit, onPick: (Int) -> Unit) {
                     if (hasGoal) {
                         CountText(
                             heroShownGoal, Util::formatSteps,
-                            TextStyle(
-                                fontSize = 48.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold,
-                                fontFamily = Chivo,
-                                fontFeatureSettings = "tnum",
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            ),
+                            MaterialTheme.typography.displayMedium.copy(textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface),
                         )
-                        Text(
-                            pluralStringResource(R.plurals.steps_word, heroShownGoal).uppercase(),
-                            fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold,
-                            color = StepsyTheme.colors.accent, modifier = Modifier.offset(y = (-2).dp),
-                        )
+                        Eyebrow(pluralStringResource(R.plurals.steps_word, heroShownGoal))
                     } else {
                         Text(
                             stringResource(R.string.daily_goal_none),
-                            fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold,
-                            fontFamily = Chivo, textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
             }
-            PillSelector(
+            SegmentedSelector(
                 options = options,
                 selected = selected,
                 onSelect = { value -> if (value < 0) onEdit() else onPick(value) },
-                chipPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
                 modifier = Modifier.padding(top = 16.dp),
             )
         }
@@ -314,12 +294,10 @@ private fun GoalDialog(initial: Int, onSave: (Int) -> Unit, onDismiss: () -> Uni
         onConfirm = { parsed?.let(onSave) },
         confirmEnabled = parsed != null,
     ) {
-        TextField(
+        OutlinedTextField(
             value = value,
             onValueChange = { value = it },
             singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            colors = fieldColors(),
             placeholder = { Text(stringResource(R.string.daily_goal_hint)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth().focusRequester(focus),

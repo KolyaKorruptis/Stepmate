@@ -7,8 +7,6 @@
         <item name="colorSurface">@color/colorSurface</item>
         <item name="colorOnSurface">@color/colorOnSurface</item>
         <item name="colorAccent">@color/colorAccent</item>
-        <item name="android:fontFamily">@font/chivo_family</item>
-        <item name="fontFamily">@font/chivo_family</item>
         <item name="popupMenuBackground">@color/colorSurface</item>
         <item name="android:navigationBarColor">@color/colorSurface</item>
         <item name="android:windowLightNavigationBar">?attr/isLightTheme</item>

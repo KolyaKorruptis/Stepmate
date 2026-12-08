@@ -5,8 +5,6 @@
     <color name="colorOnPrimary">#E9E9E9</color>
     <color name="colorSurface">#000000</color>
     <color name="colorOnSurface">#F0F0F0</color>
-    <color name="colorBackground">#000000</color>
-    <color name="colorSpecial">#FFD54F</color>
 
     <!-- Hero-bar lap ramp (night): same climb, tuned bright enough to read on black. -->
     <!-- Hero-bar strata: laps 6-10 ease from colorLap5 to Peak. Sheen lifts layer tips,
@@ -16,8 +14,5 @@
     <color name="widgetSecondary">#BCBCBC</color>
     <color name="widgetBackground">#80000000</color>
 
-    <color name="colorDialogSurface">#090909</color>
-    <color name="colorMuted">#12999999</color>
 
-    <color name="colorGoal">#8F8F8F</color>
 </resources>

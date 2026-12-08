@@ -1,10 +1,12 @@
 package com.nvllz.stepsy.ui
 
+import com.nvllz.stepsy.ui.components.Eyebrow
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChip
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -15,8 +17,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,17 +26,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.components.*
-import com.nvllz.stepsy.ui.theme.Chivo
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.Database
 import com.nvllz.stepsy.util.Util
@@ -195,7 +190,7 @@ internal fun HomeScreen(
         if (sel == Selection.Range(StepRange.TODAY)) jumpKey.intValue++
     }
 
-    Box(Modifier.fillMaxSize().background(StepsyTheme.colors.background)) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             TopBar(onOpen = onOpen) {
                 PillSelector(
@@ -264,39 +259,20 @@ internal fun HomeScreen(
                         if (live) headerShown = if (day != null) dayHeader(day) else s.header
 
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                headerShown.uppercase(),
-                                modifier = Modifier.padding(bottom = 6.dp),
-                                fontSize = 12.sp,
-                                letterSpacing = 2.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = StepsyTheme.colors.accent
-                            )
+                            Eyebrow(headerShown, Modifier.padding(bottom = 4.dp))
                             CountText(
                                 s.steps,
                                 Util::formatSteps,
-                                TextStyle(
-                                    fontSize = 56.sp,
-                                    lineHeight = 60.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = Chivo,
-                                    fontFeatureSettings = "tnum",
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ),
-                                Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = editable) { editSteps = true },
+                                MaterialTheme.typography.displayLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                                Modifier.clip(MaterialTheme.shapes.medium).clickable(enabled = editable) { editSteps = true },
                                 duration = CountTextDefaultDuration,
                             )
-                            Text(
-                                ctx.resources.getQuantityString(R.plurals.steps_word, s.steps).uppercase(),
-                                fontSize = 12.sp, letterSpacing = 2.sp,
-                                fontWeight = FontWeight.SemiBold, color = StepsyTheme.colors.accent,
-                                modifier = Modifier.offset(y = (-2).dp),
-                            )
+                            Eyebrow(ctx.resources.getQuantityString(R.plurals.steps_word, s.steps))
                             if (goal > 0) {
                                 Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
                                     androidx.compose.animation.AnimatedVisibility(goalDaysLive, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                                         Text(ctx.resources.getQuantityString(R.plurals.goal_reached_times, goalDaysShown, goalDaysShown),
-                                            fontSize = 14.sp, color = StepsyTheme.colors.accent)
+                                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
@@ -314,7 +290,7 @@ internal fun HomeScreen(
                     }
                     Text(
                         text = chartLabelShown,
-                        fontSize = 13.sp, textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
                     )
                     StepsBarChart(
@@ -436,18 +412,12 @@ private fun FilterPickerDialog(
 
 @Composable
 internal fun FilterChipLabel(label: String, on: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    val c = StepsyTheme.colors
-    val bg by animateColorAsState(if (on) MaterialTheme.colorScheme.onSurface else c.muted, tween(200), label = "chipBg")
-    val ink by animateColorAsState(if (on) c.background else c.accent, tween(200), label = "chipInk")
-    Text(
-        label, fontSize = 14.sp, maxLines = 1,
-        fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
-        color = ink,
-        modifier = modifier
-            .clip(CircleShape)
-            .background(bg)
-            .clickable(enabled = onClick != null) { onClick?.invoke() }
-            .padding(horizontal = 16.dp, vertical = 7.dp),
+    FilterChip(
+        selected = on,
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        label = { Text(label, maxLines = 1) },
+        modifier = modifier,
     )
 }
 
@@ -468,32 +438,16 @@ private fun TopBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box {
-                Box(
-                    Modifier.size(48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(StepsyTheme.colors.muted)
-                            .clickable { open = true },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                androidx.appcompat.R.drawable.abc_ic_menu_overflow_material
-                            ),
-                            contentDescription = stringResource(R.string.settings),
-                        )
-                    }
+                IconButton(onClick = { open = true }) {
+                    Icon(
+                        painter = painterResource(androidx.appcompat.R.drawable.abc_ic_menu_overflow_material),
+                        contentDescription = stringResource(R.string.settings),
+                    )
                 }
 
                 DropdownMenu(
                     expanded = open,
                     onDismissRequest = { open = false },
-                    containerColor = StepsyTheme.colors.dialogSurface,
-                    shape = RoundedCornerShape(16.dp),
                 ) {
                     listOf(
                         R.drawable.ic_target to (R.string.daily_goals to DailyGoalsActivity::class.java),
@@ -503,7 +457,7 @@ private fun TopBar(
                         val (label, cls) = item
 
                         DropdownMenuItem(
-                            text = { Text(stringResource(label), fontSize = 16.sp) },
+                            text = { Text(stringResource(label)) },
                             leadingIcon = {
                                 Icon(
                                     painterResource(icon),

@@ -1,5 +1,7 @@
 package com.nvllz.stepsy.ui.onboarding
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import android.app.Activity
 import android.net.Uri
 import android.os.Build
@@ -14,8 +16,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,9 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,16 +37,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.components.CircleIconButton
@@ -57,7 +50,6 @@ import com.nvllz.stepsy.ui.components.LocalToast
 import com.nvllz.stepsy.ui.components.ToastKind
 import com.nvllz.stepsy.ui.rememberNotificationAsk
 import com.nvllz.stepsy.ui.rememberStepsAsk
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.BackupImport
 import com.nvllz.stepsy.util.TrackingAccess
 import com.nvllz.stepsy.util.TrackingAccess.Ask
@@ -181,7 +173,7 @@ internal fun OnboardingFlow(
     }
 
     Column(
-        Modifier.fillMaxSize().background(StepsyTheme.colors.background).statusBarsPadding()
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding()
             .graphicsLayer {
                 alpha = intro.value
                 translationY = (1f - intro.value) * 24.dp.toPx()
@@ -276,24 +268,12 @@ private fun TopRow(
         if (canGoBack) {
             CircleIconButton(onClick = onBack) {
                 Icon(
-                    painterResource(R.drawable.ic_chevron_right),
+                    painterResource(R.drawable.ic_arrow_back),
                     stringResource(androidx.appcompat.R.string.abc_action_bar_up_description),
-                    Modifier.size(24.dp).rotate(180f),
                 )
             }
         }
         Spacer(Modifier.weight(1f))
-        Box(
-            Modifier.heightIn(min = 48.dp).clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onSkipAll)
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                stringResource(R.string.onboarding_skip_setup).uppercase(),
-                fontSize = 12.sp, letterSpacing = 2.sp,
-                fontWeight = FontWeight.SemiBold, color = StepsyTheme.colors.accent,
-            )
-        }
+        TextButton(onClick = onSkipAll) { Text(stringResource(R.string.onboarding_skip_setup)) }
     }
 }

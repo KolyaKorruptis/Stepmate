@@ -2,13 +2,9 @@ package com.nvllz.stepsy.ui.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -18,15 +14,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nvllz.stepsy.R
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 
 @Composable
 fun NumberFieldDialog(
@@ -51,7 +43,7 @@ fun NumberFieldDialog(
         dismissText = stringResource(android.R.string.cancel),
     ) {
         Column {
-            TextField(
+            OutlinedTextField(
                 value = value,
                 onValueChange = { next ->
                     val filtered = next.text.filter { char ->
@@ -59,11 +51,9 @@ fun NumberFieldDialog(
                     }
                     value = next.copy(text = filtered, selection = TextRange(filtered.length))
                 },
-                suffix = suffix?.let { { Text(it, color = StepsyTheme.colors.accent) } },
+                suffix = suffix?.let { { Text(it) } },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = fieldColorsWithAccentSupporting(),
-                keyboardOptions = KeyboardOptions(
+                                keyboardOptions = KeyboardOptions(
                     keyboardType = if (allowDecimal) KeyboardType.Decimal else KeyboardType.Number,
                 ),
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
@@ -73,13 +63,3 @@ fun NumberFieldDialog(
     }
 }
 
-@Composable
-private fun fieldColorsWithAccentSupporting() = TextFieldDefaults.colors(
-    focusedContainerColor = StepsyTheme.colors.muted,
-    unfocusedContainerColor = StepsyTheme.colors.muted,
-    focusedIndicatorColor = Color.Transparent,
-    unfocusedIndicatorColor = Color.Transparent,
-    cursorColor = MaterialTheme.colorScheme.onSurface,
-    focusedSupportingTextColor = StepsyTheme.colors.accent,
-    unfocusedSupportingTextColor = StepsyTheme.colors.accent,
-)

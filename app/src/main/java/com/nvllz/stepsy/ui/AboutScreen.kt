@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,17 +28,13 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.nvllz.stepsy.BuildConfig
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.components.ScreenHeader
 import com.nvllz.stepsy.ui.components.SettingDivider
 import com.nvllz.stepsy.ui.components.SettingGroup
 import com.nvllz.stepsy.ui.components.SettingRow
-import com.nvllz.stepsy.ui.theme.Chivo
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 
 private const val URL_REPO = "https://github.com/KolyaKorruptis/StepMate"
 private const val URL_RELEASES = "$URL_REPO/releases"
@@ -53,12 +48,11 @@ private val APP_ICON = R.drawable.ic_launcher_mono_foreground
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
-    val c = StepsyTheme.colors
     val cs = MaterialTheme.colorScheme
     val uriHandler = LocalUriHandler.current
     fun open(url: String) { runCatching { uriHandler.openUri(url) } }
 
-    Column(Modifier.fillMaxSize().background(c.background).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(cs.surface).statusBarsPadding()) {
         ScreenHeader(stringResource(R.string.about_stepsy), onBack)
 
         Column(
@@ -69,7 +63,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)).background(cs.onSurface.copy(alpha = 0.06f)),
+                    Modifier.size(96.dp).clip(MaterialTheme.shapes.extraLarge).background(cs.surfaceContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -81,9 +75,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 Text(
                     stringResource(R.string.app_name),
                     modifier = Modifier.padding(top = 16.dp),
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Chivo,
+                    style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
@@ -91,13 +83,12 @@ fun AboutScreen(onBack: () -> Unit) {
                     modifier = Modifier
                         .padding(top = 10.dp)
                         .clip(CircleShape)
-                        .background(c.muted)
-                        .border(1.dp, c.accent.copy(alpha = 0.3f), CircleShape)
+                        .background(cs.surfaceContainerHighest)
+                        .border(1.dp, cs.outlineVariant, CircleShape)
                         .clickable(role = Role.Button) { open(URL_RELEASES) }
                         .padding(horizontal = 14.dp, vertical = 6.dp),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = c.accent,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = cs.onSurfaceVariant,
                 )
             }
 

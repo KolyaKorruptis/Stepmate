@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -45,7 +44,6 @@ import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.components.SettingDivider
 import com.nvllz.stepsy.ui.components.SettingGroup
 import com.nvllz.stepsy.ui.components.SettingRow
-import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.TrackingAccess
 import com.nvllz.stepsy.util.TrackingAccess.Ask
@@ -115,8 +113,8 @@ internal fun SetupGapsCard() {
     ) {
         Column(
             Modifier.padding(top = 8.dp, bottom = 12.dp).fillMaxWidth().animateContentSize(tween(280, easing = FastOutSlowInEasing))
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                .clip(MaterialTheme.shapes.extraLarge)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(vertical = 4.dp),
         ) {
             shownGaps.forEachIndexed { i, gap ->
@@ -158,7 +156,7 @@ internal fun SetupGapsCard() {
                                     ) {
                                         Icon(
                                             painterResource(R.drawable.ic_x), null,
-                                            tint = StepsyTheme.colors.accent,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(18.dp),
                                         )
                                     }
