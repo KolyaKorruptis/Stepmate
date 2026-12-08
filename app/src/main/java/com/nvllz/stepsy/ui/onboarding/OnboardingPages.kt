@@ -2,7 +2,6 @@ package com.nvllz.stepsy.ui.onboarding
 
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,10 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -72,7 +68,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.BodyHeightImperialDialog
 import com.nvllz.stepsy.ui.bodyHeightText
-import com.nvllz.stepsy.ui.bodyStepLengthText
 import com.nvllz.stepsy.ui.components.NumberFieldDialog
 import com.nvllz.stepsy.ui.components.PillSelector
 import com.nvllz.stepsy.ui.components.PrimaryButton
@@ -90,7 +85,6 @@ import com.nvllz.stepsy.util.Util
 import com.nvllz.stepsy.util.Util.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
 
 @Composable
 internal fun PageScaffold(
@@ -300,406 +294,77 @@ private fun WelcomeHeadline(compact: Boolean) {
 
 @Composable
 private fun FeatureBullets(compact: Boolean) {
-    val gap = if (compact) 8.dp else 12.dp
     Column(
         Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(gap),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            FeatureBullet(
-                R.drawable.ic_offline,
-                stringResource(R.string.onboarding_welcome_point_offline),
-                compact, Modifier.weight(1f).fillMaxHeight(),
-            )
-            FeatureBullet(
-                R.drawable.ic_battery,
-                stringResource(R.string.onboarding_welcome_point_battery),
-                compact, Modifier.weight(1f).fillMaxHeight(),
-            )
-        }
-        Row(
-            Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(gap),
-        ) {
-            FeatureBullet(
-                R.drawable.ic_auto_backups,
-                stringResource(R.string.onboarding_welcome_point_backups),
-                compact, Modifier.weight(1f).fillMaxHeight(),
-            )
-            FeatureBullet(
-                R.drawable.ic_timeline,
-                stringResource(R.string.onboarding_welcome_point_pressure),
-                compact, Modifier.weight(1f).fillMaxHeight(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun FeatureBullet(
-    icon: Int,
-    label: String,
-    compact: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(StepsyTheme.colors.accent.copy(alpha = 0.07f))
-            .semantics(mergeDescendants = true) {}
-            .padding(if (compact) 12.dp else 16.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Box(
-            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.onSurface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(icon), null,
-                tint = StepsyTheme.colors.background,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Text(
-            label,
-            minLines = 2,
-            style = TextStyle(
-                fontFamily = Chivo, fontWeight = FontWeight.SemiBold, fontSize = 15.sp,
-                lineHeight = 20.sp,
-                lineBreak = LineBreak(
-                    strictness = LineBreak.Strictness.Default,
-                    wordBreak = LineBreak.WordBreak.Default,
-                    strategy = LineBreak.Strategy.Balanced,
+        listOf(R.string.onboarding_welcome_point_offline, R.string.onboarding_welcome_point_battery).forEach {
+            Text(
+                stringResource(it),
+                textAlign = TextAlign.Center,
+                style = TextStyle(
+                    fontFamily = Chivo, fontWeight = FontWeight.SemiBold,
+                    fontSize = if (compact) 17.sp else 20.sp,
+                    lineHeight = if (compact) 22.sp else 26.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
                 ),
-            ),
-            modifier = Modifier.padding(top = if (compact) 16.dp else 24.dp),
-        )
-    }
-}
-
-@Composable
-internal fun StepsPage(
-    steps: Int,
-    granted: Boolean,
-    ask: Int,
-    onAllow: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onNext: () -> Unit,
-) {
-    val compact = LocalConfiguration.current.screenHeightDp < 600
-    val blocked = ask == Ask.BLOCKED.ordinal
-    val denied = ask == Ask.DENIED.ordinal
-    PageScaffold(
-        body = {
-            PageText(
-                stringResource(R.string.onboarding_steps_label),
-                stringResource(R.string.onboarding_steps_title),
-                stringResource(R.string.onboarding_steps_body),
-            )
-            Spacer(Modifier.height(8.dp))
-            SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.onboarding_steps_label),
-                    summary = stringResource(
-                        when {
-                            granted -> R.string.onboarding_steps_on
-                            blocked -> R.string.onboarding_steps_blocked
-                            denied -> R.string.onboarding_steps_denied
-                            else -> R.string.onboarding_steps_idle
-                        },
-                    ),
-                    icon = R.drawable.ic_activity,
-                    onClick = when {
-                        granted -> null
-                        blocked -> onOpenSettings
-                        else -> onAllow
-                    },
-                    trailing = { StatusMark(granted) },
-                )
-            }
-            Spacer(Modifier.height(32.dp))
-            AnimatedVisibility(
-                visible = granted,
-                enter = fadeIn(tween(200)) + expandVertically(tween(280, easing = FastOutSlowInEasing)),
-                exit = fadeOut(tween(120)) + shrinkVertically(tween(280, easing = FastOutSlowInEasing)),
-            ) {
-                OnboardingHero(steps, compact)
-            }
-            FoldSwap(
-                when {
-                    granted -> 1
-                    blocked -> 2
-                    denied -> 3
-                    else -> 0
-                },
-            ) { s ->
-                when (s) {
-                    1 -> PageNote(stringResource(R.string.onboarding_steps_note_on), center = true)
-                    2 -> PageNote(stringResource(R.string.onboarding_steps_note_blocked), center = true)
-                    3 -> PageNote(stringResource(R.string.onboarding_steps_note_denied), center = true)
-                }
-            }
-        },
-        actions = {
-            FoldSwap(
-                when {
-                    granted -> 0
-                    blocked -> 1
-                    denied -> 2
-                    else -> 3
-                },
-            ) { s ->
-                when (s) {
-                    0 -> PrimaryButton(stringResource(R.string.onboarding_continue), onNext, Modifier.fillMaxWidth())
-                    1 -> {
-                        PrimaryButton(stringResource(R.string.onboarding_continue), onNext, Modifier.fillMaxWidth())
-                        SecondaryButton(stringResource(R.string.onboarding_open_settings), onOpenSettings, Modifier.fillMaxWidth())
-                    }
-                    2 -> {
-                        PrimaryButton(stringResource(R.string.onboarding_continue), onNext, Modifier.fillMaxWidth())
-                        SecondaryButton(stringResource(R.string.onboarding_ask_again), onAllow, Modifier.fillMaxWidth())
-                    }
-                    else -> {
-                        PrimaryButton(stringResource(R.string.onboarding_allow), onAllow, Modifier.fillMaxWidth())
-                        SecondaryButton(stringResource(R.string.onboarding_not_now), onNext, Modifier.fillMaxWidth())
-                    }
-                }
-            }
-        },
-    )
-}
-
-@Composable
-internal fun PocketPage(
-    exempt: Boolean,
-    tried: Boolean,
-    route: Int,
-    onAllow: () -> Unit,
-    onNext: () -> Unit,
-) {
-    PageScaffold(
-        body = {
-            PageText(
-                stringResource(R.string.onboarding_pocket_label),
-                stringResource(R.string.onboarding_pocket_title),
-                stringResource(R.string.onboarding_pocket_body),
-            )
-            Spacer(Modifier.height(8.dp))
-            SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.onboarding_pocket_row),
-                    summary = stringResource(
-                        if (exempt) R.string.onboarding_pocket_on else R.string.onboarding_pocket_off,
-                    ),
-                    icon = R.drawable.ic_battery,
-                    onClick = if (exempt) null else onAllow,
-                    trailing = { StatusMark(exempt) },
-                )
-            }
-            Spacer(Modifier.height(24.dp))
-            FoldSwap(
-                when {
-                    exempt -> 1
-                    tried && route < 0 -> 2
-                    tried && route > 0 -> 3
-                    tried -> 4
-                    else -> 0
-                },
-            ) { s ->
-                when (s) {
-                    1 -> PageNote(stringResource(R.string.onboarding_pocket_note_on), center = true)
-                    2 -> PageNote(stringResource(R.string.onboarding_pocket_note_none), center = true)
-                    3 -> PageNote(stringResource(R.string.onboarding_pocket_note_manual), center = true)
-                    4 -> PageNote(stringResource(R.string.onboarding_pocket_note_tried), center = true)
-                }
-            }
-        },
-        actions = {
-            FoldSwap(
-                when {
-                    exempt -> 0
-                    tried -> 1
-                    else -> 2
-                },
-            ) { s ->
-                when (s) {
-                    0 -> PrimaryButton(stringResource(R.string.onboarding_continue), onNext, Modifier.fillMaxWidth())
-                    1 -> {
-                        PrimaryButton(stringResource(R.string.onboarding_continue), onNext, Modifier.fillMaxWidth())
-                        SecondaryButton(stringResource(R.string.onboarding_ask_again), onAllow, Modifier.fillMaxWidth())
-                    }
-                    else -> {
-                        PrimaryButton(stringResource(R.string.onboarding_allow), onAllow, Modifier.fillMaxWidth())
-                        SecondaryButton(stringResource(R.string.onboarding_not_now), onNext, Modifier.fillMaxWidth())
-                    }
-                }
-            }
-        },
-    )
-}
-
-@Composable
-internal fun BodyPage(onNext: () -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val height by prefsState({ AppPreferences.heightFlow() }, { AppPreferences.height })
-    val system by prefsState({ AppPreferences.unitSystemFlow() }, { AppPreferences.unitSystem })
-    val imperial = system == UnitSystem.IMPERIAL
-    var dialog by rememberSaveable { mutableStateOf(0) }
-
-    val heightUnit = if (imperial) "${stringResource(R.string.unit_ft)}/${stringResource(R.string.unit_in)}"
-    else stringResource(R.string.unit_cm)
-    val stepLengthUnit = if (imperial) stringResource(R.string.unit_in) else stringResource(R.string.unit_cm)
-    val unitOptions = remember(ctx) {
-        ctx.resources.getStringArray(R.array.unit_system_values)
-            .zip(ctx.resources.getStringArray(R.array.unit_system_entries)) { value, label -> value to label }
-    }
-
-    PageScaffold(
-        body = {
-            PageText(
-                stringResource(R.string.onboarding_body_label),
-                stringResource(R.string.onboarding_body_title),
-                stringResource(R.string.onboarding_body_body),
-            )
-            Spacer(Modifier.height(8.dp))
-            PillSelector(
-                options = unitOptions,
-                selected = if (imperial) "imperial" else "metric",
-                onSelect = { chosen ->
-                    scope.launch {
-                        AppPreferences.dataStore.edit { prefs ->
-                            prefs[AppPreferences.PreferenceKeys.UNIT_SYSTEM] = chosen
-                        }
-                    }
-                },
-                modifier = Modifier.padding(bottom = 12.dp),
-            )
-            SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.pref_height),
-                    summary = bodyHeightText(height, imperial, heightUnit),
-                    icon = R.drawable.ic_height,
-                    onClick = { dialog = 1 },
-                )
-                SettingDivider()
-                SettingRow(
-                    title = stringResource(R.string.pref_step_length),
-                    summary = "~" + bodyStepLengthText(Util.estimatedStepLengthCm(height), imperial, stepLengthUnit),
-                    icon = R.drawable.ic_step_length,
-                )
-            }
-            PageNote(stringResource(R.string.onboarding_body_note), center = true)
-        },
-        actions = {
-            PrimaryButton(stringResource(R.string.onboarding_continue), onNext, Modifier.fillMaxWidth())
-        },
-    )
-
-    when (dialog) {
-        1 -> if (imperial) {
-            BodyHeightImperialDialog(
-                initialCm = height,
-                onConfirm = { cm ->
-                    dialog = 0
-                    scope.launch {
-                        AppPreferences.dataStore.edit { prefs ->
-                            prefs[AppPreferences.PreferenceKeys.HEIGHT] = cm.toString()
-                        }
-                    }
-                },
-                onDismiss = { dialog = 0 },
-            )
-        } else {
-            NumberFieldDialog(
-                title = stringResource(R.string.pref_height),
-                initial = height.toString(),
-                suffix = heightUnit,
-                isValid = { (it.toIntOrNull() ?: 0) in 1..250 },
-                onConfirm = { input ->
-                    dialog = 0
-                    scope.launch {
-                        AppPreferences.dataStore.edit { prefs ->
-                            prefs[AppPreferences.PreferenceKeys.HEIGHT] = input.toInt().toString()
-                        }
-                    }
-                },
-                onDismiss = { dialog = 0 },
             )
         }
     }
 }
 
 @Composable
-internal fun GoalPage(
+internal fun AccessPage(
+    showSteps: Boolean,
+    granted: Boolean,
+    stepsAsk: Int,
+    onAllowSteps: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     notificationsOn: Boolean,
     notificationsBlocked: Boolean,
     onAllowNotifications: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
-    onDone: () -> Unit,
+    batteryExempt: Boolean,
+    batteryTried: Boolean,
+    batteryRoute: Int,
+    onAllowBattery: () -> Unit,
+    onNext: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    val goal by prefsState({ AppPreferences.dailyGoalTargetFlow() }, { AppPreferences.dailyGoalTarget })
-    val stepLength by prefsState({ AppPreferences.stepLengthFlow() }, { AppPreferences.stepLength })
-    val system by prefsState({ AppPreferences.unitSystemFlow() }, { AppPreferences.unitSystem })
-    var customOpen by rememberSaveable { mutableStateOf(false) }
-
-    val ctx = LocalContext.current
-    val off = stringResource(R.string.goal_preset_off)
-    val custom = stringResource(R.string.goal_preset_custom)
-    val presets = Util.GOAL_PRESETS.zip(
-        listOf(off) + Util.GOAL_PRESETS.drop(1).map { Util.formatShortSteps(it.toLong(), ctx) }
-    )
-    val isPreset = presets.any { it.first == goal }
-    val selected = if (isPreset) goal else -1
-    val options = presets + (-1 to custom)
-
-    val preview = remember(goal, stepLength, system) {
-        val km = Util.distanceFor(goal, stepLength, system)
-        NumberFormat.getNumberInstance().apply {
-            maximumFractionDigits = 1
-            minimumFractionDigits = 1
-        }.format(km.toDouble())
-    }
-    val distanceUnit = stringResource(if (system == UnitSystem.IMPERIAL) R.string.unit_mi else R.string.unit_km)
-
-    fun writeGoal(value: Int) {
-        scope.launch {
-            AppPreferences.dataStore.edit { prefs ->
-                prefs[AppPreferences.PreferenceKeys.DAILY_GOAL_TARGET] = value
-            }
-        }
-    }
-
+    val blocked = stepsAsk == Ask.BLOCKED.ordinal
+    val denied = stepsAsk == Ask.DENIED.ordinal
+    val showNotifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     PageScaffold(
         body = {
             PageText(
-                stringResource(R.string.onboarding_goal_label),
-                stringResource(R.string.onboarding_goal_title),
-                stringResource(R.string.onboarding_goal_body),
+                stringResource(R.string.onboarding_access_label),
+                stringResource(R.string.onboarding_access_title),
+                stringResource(R.string.onboarding_access_body),
             )
             Spacer(Modifier.height(8.dp))
-            PillSelector(
-                options = options,
-                selected = selected,
-                onSelect = { chosen -> if (chosen < 0) customOpen = true else writeGoal(chosen) },
-            )
-            if (goal > 0) {
-                PageNote(
-                    stringResource(R.string.onboarding_goal_preview, preview, distanceUnit),
-                    center = true,
-                )
-            } else {
-                Spacer(Modifier.height(8.dp))
-            }
-            Spacer(Modifier.height(16.dp))
-
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                SettingGroup {
+            SettingGroup {
+                if (showSteps) {
+                    SettingRow(
+                        title = stringResource(R.string.onboarding_steps_label),
+                        summary = stringResource(
+                            when {
+                                granted -> R.string.onboarding_steps_on
+                                blocked -> R.string.onboarding_steps_blocked
+                                denied -> R.string.onboarding_steps_denied
+                                else -> R.string.onboarding_steps_idle
+                            },
+                        ),
+                        icon = R.drawable.ic_activity,
+                        onClick = when {
+                            granted -> null
+                            blocked -> onOpenAppSettings
+                            else -> onAllowSteps
+                        },
+                        trailing = { StatusMark(granted) },
+                    )
+                    SettingDivider()
+                }
+                if (showNotifications) {
                     SettingRow(
                         title = stringResource(R.string.section_notifications),
                         summary = stringResource(
@@ -711,29 +376,171 @@ internal fun GoalPage(
                         ),
                         icon = R.drawable.ic_notifications_active,
                         onClick = when {
-                            notificationsBlocked -> onOpenNotificationSettings
                             notificationsOn -> null
+                            notificationsBlocked -> onOpenNotificationSettings
                             else -> onAllowNotifications
                         },
                         trailing = { StatusMark(notificationsOn) },
                     )
+                    SettingDivider()
                 }
-                Spacer(Modifier.height(24.dp))
+                SettingRow(
+                    title = stringResource(R.string.onboarding_pocket_row),
+                    summary = stringResource(
+                        if (batteryExempt) R.string.onboarding_pocket_on else R.string.onboarding_pocket_off,
+                    ),
+                    icon = R.drawable.ic_battery,
+                    onClick = if (batteryExempt) null else onAllowBattery,
+                    trailing = { StatusMark(batteryExempt) },
+                )
             }
+            FoldSwap(
+                when {
+                    showSteps && blocked -> 1
+                    showSteps && denied -> 2
+                    !batteryExempt && batteryTried && batteryRoute < 0 -> 3
+                    !batteryExempt && batteryTried && batteryRoute > 0 -> 4
+                    else -> 0
+                },
+            ) { s ->
+                when (s) {
+                    1 -> PageNote(stringResource(R.string.onboarding_steps_note_blocked), center = true)
+                    2 -> PageNote(stringResource(R.string.onboarding_steps_note_denied), center = true)
+                    3 -> PageNote(stringResource(R.string.onboarding_pocket_note_none), center = true)
+                    4 -> PageNote(stringResource(R.string.onboarding_pocket_note_manual), center = true)
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        },
+        actions = {
+            FoldSwap(if (granted || !showSteps || blocked) 0 else 1) { s ->
+                if (s == 0) {
+                    PrimaryButton(stringResource(R.string.onboarding_continue), onNext, Modifier.fillMaxWidth())
+                } else {
+                    PrimaryButton(stringResource(R.string.onboarding_allow), onAllowSteps, Modifier.fillMaxWidth())
+                    SecondaryButton(stringResource(R.string.onboarding_not_now), onNext, Modifier.fillMaxWidth())
+                }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun YouPage(onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val height by prefsState({ AppPreferences.heightFlow() }, { AppPreferences.height })
+    val system by prefsState({ AppPreferences.unitSystemFlow() }, { AppPreferences.unitSystem })
+    val goal by prefsState({ AppPreferences.dailyGoalTargetFlow() }, { AppPreferences.dailyGoalTarget })
+    val imperial = system == UnitSystem.IMPERIAL
+    var heightOpen by rememberSaveable { mutableStateOf(false) }
+    var customGoalOpen by rememberSaveable { mutableStateOf(false) }
+
+    val heightUnit = if (imperial) "${stringResource(R.string.unit_ft)}/${stringResource(R.string.unit_in)}"
+    else stringResource(R.string.unit_cm)
+    val unitOptions = remember(ctx) {
+        ctx.resources.getStringArray(R.array.unit_system_values)
+            .zip(ctx.resources.getStringArray(R.array.unit_system_entries)) { value, label -> value to label }
+    }
+    val goalOptions = Util.GOAL_PRESETS.zip(
+        listOf(stringResource(R.string.goal_preset_off)) +
+            Util.GOAL_PRESETS.drop(1).map { Util.formatShortSteps(it.toLong(), ctx) }
+    ) + (-1 to stringResource(R.string.goal_preset_custom))
+
+    fun writeHeight(cm: Int) {
+        scope.launch {
+            AppPreferences.dataStore.edit { it[AppPreferences.PreferenceKeys.HEIGHT] = cm.toString() }
+        }
+    }
+
+    fun writeGoal(value: Int) {
+        scope.launch {
+            AppPreferences.dataStore.edit { it[AppPreferences.PreferenceKeys.DAILY_GOAL_TARGET] = value }
+        }
+    }
+
+    PageScaffold(
+        body = {
+            PageText(
+                stringResource(R.string.onboarding_body_label),
+                stringResource(R.string.onboarding_you_title),
+                stringResource(R.string.onboarding_you_body),
+            )
+            Spacer(Modifier.height(8.dp))
+            PillSelector(
+                options = unitOptions,
+                selected = if (imperial) "imperial" else "metric",
+                onSelect = { chosen ->
+                    scope.launch {
+                        AppPreferences.dataStore.edit { it[AppPreferences.PreferenceKeys.UNIT_SYSTEM] = chosen }
+                    }
+                },
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+            SettingGroup {
+                SettingRow(
+                    title = stringResource(R.string.pref_height),
+                    summary = bodyHeightText(height, imperial, heightUnit),
+                    icon = R.drawable.ic_height,
+                    onClick = { heightOpen = true },
+                )
+            }
+            Text(
+                stringResource(R.string.onboarding_goal_label).uppercase(),
+                fontSize = 12.sp, letterSpacing = 2.sp,
+                fontWeight = FontWeight.SemiBold, color = StepsyTheme.colors.accent,
+                modifier = Modifier.padding(start = 4.dp, top = 28.dp),
+            )
+            Text(
+                stringResource(R.string.onboarding_goal_hint),
+                fontSize = 13.sp, lineHeight = 18.sp, color = StepsyTheme.colors.accent,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 12.dp),
+            )
+            PillSelector(
+                options = goalOptions,
+                selected = if (goalOptions.any { it.first == goal }) goal else -1,
+                onSelect = { chosen -> if (chosen < 0) customGoalOpen = true else writeGoal(chosen) },
+            )
+            Spacer(Modifier.height(24.dp))
         },
         actions = {
             PrimaryButton(stringResource(R.string.onboarding_done), onDone, Modifier.fillMaxWidth())
         },
     )
 
-    if (customOpen) {
+    if (heightOpen) {
+        if (imperial) {
+            BodyHeightImperialDialog(
+                initialCm = height,
+                onConfirm = { cm ->
+                    heightOpen = false
+                    writeHeight(cm)
+                },
+                onDismiss = { heightOpen = false },
+            )
+        } else {
+            NumberFieldDialog(
+                title = stringResource(R.string.pref_height),
+                initial = height.toString(),
+                suffix = heightUnit,
+                isValid = { (it.toIntOrNull() ?: 0) in 1..250 },
+                onConfirm = { input ->
+                    heightOpen = false
+                    writeHeight(input.toInt())
+                },
+                onDismiss = { heightOpen = false },
+            )
+        }
+    }
+
+    if (customGoalOpen) {
         OnboardingGoalDialog(
             initial = goal,
             onSave = { value ->
-                customOpen = false
+                customGoalOpen = false
                 writeGoal(value)
             },
-            onDismiss = { customOpen = false },
+            onDismiss = { customGoalOpen = false },
         )
     }
 }

@@ -5,7 +5,6 @@
     <string name="app_name" translatable="false">StepMate</string>
 
     <!-- Untranslatable format templates -->
-    <string name="distance_today" translatable="false">%1$.2f %2$s</string>
     <string name="week_display_range" translatable="false">%1$s – %2$s</string>
 
     <!-- Shared step-count wording (plurals) -->
@@ -187,15 +186,13 @@
     <string name="onboarding_done">Done</string>
     <string name="onboarding_allow">Allow</string>
     <string name="onboarding_not_now">Not now</string>
-    <string name="onboarding_ask_again">Ask again</string>
-    <string name="onboarding_open_settings">Open settings</string>
     <string name="onboarding_status_on">On</string>
     <string name="onboarding_status_off">Off</string>
 
     <!-- Onboarding: 1. welcome -->
     <string name="onboarding_no_sensor">This phone doesn\'t report a step sensor, so StepMate can\'t count here.</string>
     <string name="onboarding_restore_title">Import step data</string>
-    <string name="onboarding_restore_summary">Restore a backup file \n[StepMate, Stepsy, Path, Paseo]</string>
+    <string name="onboarding_restore_summary">StepMate or Stepsy backup, or CSV</string>
     <string name="onboarding_restore_busy">Restoring...</string>
     <string name="onboarding_restore_done_title">Backup restored</string>
     <plurals name="onboarding_restore_result">
@@ -205,39 +202,32 @@
 
     <!-- Onboarding: 2. activity recognition -->
     <string name="onboarding_steps_label">Physical Activity</string>
-    <string name="onboarding_steps_title">Allow StepMate to detect your steps</string>
     <string name="onboarding_steps_body">This permission is required to make use of your phone\'s step detection sensor.</string>
     <string name="onboarding_steps_idle">Not allowed yet</string>
     <string name="onboarding_steps_on">Allowed</string>
     <string name="onboarding_steps_denied">Not allowed</string>
     <string name="onboarding_steps_blocked">Blocked by Android</string>
-    <string name="onboarding_steps_note_on">Take a few steps and watch the count grow.</string>
     <string name="onboarding_steps_note_denied">StepMate can\'t count until you enable this permission.</string>
     <string name="onboarding_steps_note_blocked">Android won\'t show that prompt again. You\'ll have to allow access to the permission in app\'s settings manually.</string>
 
     <!-- Onboarding: 3. battery -->
-    <string name="onboarding_pocket_label">Battery</string>
-    <string name="onboarding_pocket_title">Count reliably in your pocket</string>
-    <string name="onboarding_pocket_body">Android may stop StepMate from tracking sensor changes in the background to save battery. To keep your step count in tact you\'ll need to turn off battery optimization for this app. It uses a low-power sensor and efficiently handles the data when you walk. The battery drain should be minimal.</string>
     <string name="onboarding_pocket_row">Battery optimization</string>
     <string name="onboarding_pocket_on">Allowed for background work</string>
     <string name="onboarding_pocket_off">Not allowed for background work</string>
-    <string name="onboarding_pocket_note_on">Done! StepMate keeps counting while your phone sleeps. Some phones add their own battery rules on top; if counts still stall, make sure StepMate is allowed to run in background on your device.</string>
-    <string name="onboarding_pocket_note_tried">You can adjust it later in settings.</string>
     <string name="onboarding_pocket_note_manual">This phone has no one-tap prompt. Find StepMate in the following list and choose "Unrestricted" or "Don\'t optimize".</string>
     <string name="onboarding_pocket_note_none">This phone didn\'t open a battery settings screen. Look under Settings > Apps > StepMate > Battery.</string>
 
     <!-- Onboarding: 4. height -->
+    <string name="onboarding_access_label">Permissions</string>
+    <string name="onboarding_access_title">Let StepMate count your steps</string>
+    <string name="onboarding_access_body">Step detection is required. Notifications and an exception from battery optimization are recommended, so counting keeps going while your phone sleeps.</string>
+    <string name="onboarding_you_title">Your height and daily goal</string>
+    <string name="onboarding_you_body">Your height sets the step length used to estimate distance. Everything stays on this phone and can be changed later in settings.</string>
+    <string name="onboarding_goal_hint">How many steps you aim for each day.</string>
     <string name="onboarding_body_label">About you</string>
-    <string name="onboarding_body_title">Personal details for estimates</string>
-    <string name="onboarding_body_body">Your height sets the step length used to estimate distance. It stays on this phone only.</string>
-    <string name="onboarding_body_note">You can adjust these preferences later in settings.</string>
 
     <!-- Onboarding: 5. daily goal and reminders -->
     <string name="onboarding_goal_label">Daily goal</string>
-    <string name="onboarding_goal_title">Picking a daily goal</string>
-    <string name="onboarding_goal_body">Pick a number of steps to aim for each day: a preset, your own, or none at all. You can change it any time; it doesn\'t affect your step data.</string>
-    <string name="onboarding_goal_preview">That\'s about %1$s %2$s a day.</string>
     <string name="onboarding_reminders_summary">Lets StepMate show today\'s step count in a notification. Recommended.</string>
     <string name="onboarding_reminders_on">Allowed</string>
     <string name="onboarding_reminders_blocked">Blocked by Android. Tap to open notification settings</string>
@@ -252,8 +242,6 @@
     <string name="onboarding_welcome_headline_b">Lightweight step counter.</string>
     <string name="onboarding_welcome_point_offline">Offline by design</string>
     <string name="onboarding_welcome_point_battery">Light on your battery</string>
-    <string name="onboarding_welcome_point_backups">Set up automatic local backups</string>
-    <string name="onboarding_welcome_point_pressure">Make progress without pressure</string>
 
     <!-- Screen: Reports -->
     <string name="widget_steps">Steps</string>

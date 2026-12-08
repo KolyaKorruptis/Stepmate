@@ -124,7 +124,6 @@ internal class MainActivity : AppCompatActivity() {
                 ) { showOnboarding ->
                     if (showOnboarding) {
                         OnboardingFlow(
-                            steps = live.steps,
                             canTrack = canTrack,
                             onTrackingChanged = { canTrack = ctx.canTrackSteps() },
                             onDataRestored = { snapshotTick++ },

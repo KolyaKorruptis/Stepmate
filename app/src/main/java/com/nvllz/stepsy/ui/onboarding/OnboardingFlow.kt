@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -23,13 +22,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,11 +43,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,33 +57,25 @@ import com.nvllz.stepsy.ui.components.LocalToast
 import com.nvllz.stepsy.ui.components.ToastKind
 import com.nvllz.stepsy.ui.rememberNotificationAsk
 import com.nvllz.stepsy.ui.rememberStepsAsk
-import com.nvllz.stepsy.ui.theme.Chivo
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.BackupImport
 import com.nvllz.stepsy.util.TrackingAccess
 import com.nvllz.stepsy.util.TrackingAccess.Ask
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.NumberFormat
 
-internal enum class OnboardingStep { WELCOME, STEPS, POCKET, BODY, GOAL }
+internal enum class OnboardingStep { WELCOME, ACCESS, YOU }
 
 private fun sequenceFor(ctx: android.content.Context): List<OnboardingStep> = buildList {
     add(OnboardingStep.WELCOME)
-    if (TrackingAccess.hasStepSensor(ctx)) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(OnboardingStep.STEPS)
-        add(OnboardingStep.POCKET)
-    }
-    add(OnboardingStep.BODY)
-    add(OnboardingStep.GOAL)
+    if (TrackingAccess.hasStepSensor(ctx)) add(OnboardingStep.ACCESS)
+    add(OnboardingStep.YOU)
 }
 
 @Composable
 internal fun OnboardingFlow(
-    steps: Int,
     canTrack: Boolean,
     onTrackingChanged: () -> Unit,
     onDataRestored: () -> Unit,
@@ -226,28 +213,12 @@ internal fun OnboardingFlow(
                     onRestore = { pickerLauncher.launch(BackupImport.pickerIntent()) },
                     onNext = ::next,
                 )
-                OnboardingStep.STEPS -> StepsPage(
-                    steps = steps,
+                OnboardingStep.ACCESS -> AccessPage(
+                    showSteps = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
                     granted = canTrack,
-                    ask = stepsAsk,
-                    onAllow = askSteps,
-                    onOpenSettings = { TrackingAccess.open(ctx, TrackingAccess.appSettingsIntent(ctx)) },
-                    onNext = ::next,
-                )
-                OnboardingStep.POCKET -> PocketPage(
-                    exempt = batteryExempt,
-                    tried = batteryTried,
-                    route = batteryRoute,
-                    onAllow = {
-                        batteryTried = true
-                        batteryRoute = TrackingAccess.launchFirst(TrackingAccess.batteryIntents(ctx)) {
-                            batteryLauncher.launch(it)
-                        }
-                    },
-                    onNext = ::next,
-                )
-                OnboardingStep.BODY -> BodyPage(onNext = ::next)
-                OnboardingStep.GOAL -> GoalPage(
+                    stepsAsk = stepsAsk,
+                    onAllowSteps = askSteps,
+                    onOpenAppSettings = { TrackingAccess.open(ctx, TrackingAccess.appSettingsIntent(ctx)) },
                     notificationsOn = notificationsOn,
                     notificationsBlocked = notificationsAsk == Ask.BLOCKED.ordinal,
                     onAllowNotifications = askNotifications,
@@ -258,8 +229,18 @@ internal fun OnboardingFlow(
                             TrackingAccess.appSettingsIntent(ctx),
                         )
                     },
-                    onDone = { finishing = true },
+                    batteryExempt = batteryExempt,
+                    batteryTried = batteryTried,
+                    batteryRoute = batteryRoute,
+                    onAllowBattery = {
+                        batteryTried = true
+                        batteryRoute = TrackingAccess.launchFirst(TrackingAccess.batteryIntents(ctx)) {
+                            batteryLauncher.launch(it)
+                        }
+                    },
+                    onNext = ::next,
                 )
+                OnboardingStep.YOU -> YouPage(onDone = { finishing = true })
             }
         }
     }
@@ -312,41 +293,6 @@ private fun TopRow(
                 stringResource(R.string.onboarding_skip_setup).uppercase(),
                 fontSize = 12.sp, letterSpacing = 2.sp,
                 fontWeight = FontWeight.SemiBold, color = StepsyTheme.colors.accent,
-            )
-        }
-    }
-}
-
-@Composable
-internal fun OnboardingHero(steps: Int, compact: Boolean) {
-    val shown by animateIntAsState(steps, tween(400), label = "onboardingCount")
-    Column(
-        Modifier.fillMaxWidth().padding(top = 0.dp, bottom = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(R.string.label_today).uppercase(),
-            modifier = Modifier.padding(bottom = 6.dp),
-            fontSize = 12.sp, letterSpacing = 2.sp,
-            fontWeight = FontWeight.SemiBold, color = StepsyTheme.colors.accent,
-        )
-        Text(
-            NumberFormat.getIntegerInstance().format(shown.toLong()),
-            style = TextStyle(
-                fontSize = if (compact) 40.sp else 56.sp,
-                lineHeight = if (compact) 44.sp else 60.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = Chivo,
-                fontFeatureSettings = "tnum",
-                color = MaterialTheme.colorScheme.onSurface,
-            ),
-        )
-        if (!compact) {
-            Text(
-                pluralStringResource(R.plurals.steps_word, steps).uppercase(),
-                fontSize = 12.sp, letterSpacing = 2.sp,
-                fontWeight = FontWeight.SemiBold, color = StepsyTheme.colors.accent,
-                modifier = Modifier.offset(y = (-2).dp),
             )
         }
     }
