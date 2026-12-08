@@ -173,6 +173,18 @@ internal fun SetupGapsCard() {
 }
 
 @Composable
+internal fun PausedStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    SettingGroup(modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        SettingRow(
+            title = stringResource(R.string.step_counting_paused),
+            summary = stringResource(R.string.paused_strip_summary),
+            icon = R.drawable.ic_pause,
+            onClick = onClick,
+        )
+    }
+}
+
+@Composable
 internal fun StepsOffStrip(onClick: () -> Unit, modifier: Modifier = Modifier) {
     SettingGroup(modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
         SettingRow(

@@ -96,7 +96,6 @@ internal object DebugTools {
     private val CLEARABLE_SETTINGS = setOf(
         AppPreferences.PreferenceKeys.THEME,
         AppPreferences.PreferenceKeys.HEIGHT,
-        AppPreferences.PreferenceKeys.WEIGHT,
         AppPreferences.PreferenceKeys.STEP_LENGTH,
         AppPreferences.PreferenceKeys.UNIT_SYSTEM,
         AppPreferences.PreferenceKeys.DATE_FORMAT,

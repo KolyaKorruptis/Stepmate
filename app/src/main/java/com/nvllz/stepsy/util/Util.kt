@@ -20,7 +20,6 @@ object Util {
     }
 
     internal const val CM_PER_INCH = 2.54f
-    internal const val LB_PER_KG = 2.20462f
     internal const val MILES_PER_KM = 0.621371f
 
     private lateinit var appContext: Context
@@ -148,12 +147,6 @@ object Util {
         else -> NumberFormat.getIntegerInstance().format(steps)
     }
 
-    internal fun formatKcal(kcal: Int, context: Context): String = if (kcal >= 10_000) {
-        context.getString(R.string.milestone_short_thousands, (kcal + 500) / 1_000)
-    } else {
-        NumberFormat.getIntegerInstance().format(kcal)
-    }
-
     internal fun estimatedStepLengthCm(heightCm: Int): Float = heightCm * 0.415f
 
     internal fun milestoneBadge(milestoneSteps: Int): String = when {
@@ -257,13 +250,8 @@ object Util {
         }
     }
 
-    internal fun caloriesFor(steps: Int, weightKg: Int): Int = (steps * weightKg * 0.0005).toInt()
-
     fun stepsToDistance(steps: Number): Float =
         distanceFor(steps.toInt(), AppPreferences.stepLength, AppPreferences.unitSystem)
-
-    internal fun stepsToCalories(steps: Number): Int =
-        caloriesFor(steps.toInt(), AppPreferences.weight)
 
     internal fun applyTheme(theme: String) {
         when (theme) {

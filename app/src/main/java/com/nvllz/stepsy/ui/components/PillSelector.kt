@@ -67,6 +67,7 @@ fun <T> PillSelector(
     chipPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
     containerColor: Color? = null,
     elevated: Boolean = false,
+    alignment: Alignment = Alignment.Center,
 ) {
     val onSurface = MaterialTheme.colorScheme.onSurface
     val idx = options.indexOfFirst { it.first == selected }
@@ -106,7 +107,7 @@ fun <T> PillSelector(
     var rowWidth by remember { mutableStateOf(Int.MAX_VALUE) }
     Box(
         modifier.fillMaxWidth().onSizeChanged { boxWidth = it.width },
-        contentAlignment = if (rowWidth <= boxWidth) Alignment.Center else Alignment.CenterStart,
+        contentAlignment = if (rowWidth <= boxWidth) alignment else Alignment.CenterStart,
     ) {
         Row(
             Modifier.onSizeChanged { rowWidth = it.width }

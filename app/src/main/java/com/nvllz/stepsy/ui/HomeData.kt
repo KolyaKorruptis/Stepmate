@@ -38,7 +38,7 @@ fun monthTitle(year: Int, month: Int): String {
         .replaceFirstChar { it.titlecase(locale) }
 }
 
-data class Summary(val header: String, val steps: Int, val avg: Int?, val distance: String, val kcal: String, val goalDays: Int = 0)
+data class Summary(val header: String, val steps: Int, val avg: Int?, val goalDays: Int = 0)
 data class ChartData(val header: String, val range: String, val values: List<Int>, val labels: List<String>, val dates: List<LocalDate>, val past7: Boolean, val weekdayAverages: Boolean = false)
 
 private const val PREFS = "RangePrefs"
@@ -69,8 +69,6 @@ fun saveSelection(ctx: Context, s: Selection) = ctx.getSharedPreferences(PREFS, 
 }
 
 private fun dateFormat() = SimpleDateFormat(AppPreferences.dateFormatString, Locale.getDefault())
-private fun dist(c: Context, steps: Int) = c.getString(R.string.distance_today, Util.stepsToDistance(steps), Util.distanceUnit())
-private fun kcal(c: Context, steps: Int) = c.getString(R.string.calories, Util.formatKcal(Util.stepsToCalories(steps), c))
 
 data class FilterVisibility(val years: Boolean = true, val ranges: Set<StepRange> = StepRange.entries.toSet())
 
@@ -141,10 +139,10 @@ fun loadSummary(ctx: Context, sel: Selection, picked: LocalDate?, live: Int): Su
     val df = dateFormat()
     if (picked != null) {
         val s = db.getSumSteps(picked.toString(), picked.toString())
-        return Summary(df.format(Date(Util.dateStringToCalendarMillis(picked.toString()))), s, null, dist(ctx, s), kcal(ctx, s))
+        return Summary(df.format(Date(Util.dateStringToCalendarMillis(picked.toString()))), s, null)
     }
     if (sel == Selection.Range(StepRange.TODAY))
-        return Summary(ctx.getString(R.string.label_today), live, null, dist(ctx, live), kcal(ctx, live))
+        return Summary(ctx.getString(R.string.label_today), live, null)
 
     val dates = selectionDateRange(sel, db)
     val header = when (sel) {
@@ -159,7 +157,7 @@ fun loadSummary(ctx: Context, sel: Selection, picked: LocalDate?, live: Int): Su
     val todayStr = Util.todayDateString()
     val goalDays = if (gt > 0) db.getEntries(dates.first, dates.second)
         .count { (if (it.date == todayStr) live else it.steps) >= gt } else 0
-    return Summary(header, total, db.avgSteps(dates.first, dates.second), dist(ctx, total), kcal(ctx, total), goalDays)
+    return Summary(header, total, db.avgSteps(dates.first, dates.second), goalDays)
 }
 
 fun loadChart(ctx: Context, past7: Boolean, selected: LocalDate, live: Int): ChartData {

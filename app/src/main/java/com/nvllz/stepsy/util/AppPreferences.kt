@@ -27,7 +27,6 @@ object AppPreferences {
         val DATE                                 = stringPreferencesKey("DATE")
         val THEME                                = stringPreferencesKey("theme")
         val HEIGHT                               = stringPreferencesKey("height")
-        val WEIGHT                               = stringPreferencesKey("weight")
         val STEP_LENGTH                          = floatPreferencesKey("step_length")
         val UNIT_SYSTEM                          = stringPreferencesKey("unit_system")
         val DATE_FORMAT                          = stringPreferencesKey("date_format")
@@ -131,12 +130,6 @@ object AppPreferences {
         get() = runBlocking { heightFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.HEIGHT] = value.toString() } }
 
-    fun weightFlow(): Flow<Int> = dataStore.data.map { it[PreferenceKeys.WEIGHT]?.toIntOrNull() ?: 70 }
-
-    var weight: Int
-        get() = runBlocking { weightFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.WEIGHT] = value.toString() } }
-
     fun stepLengthFlow(): Flow<Float> = dataStore.data.map {
         val height = it[PreferenceKeys.HEIGHT]?.toIntOrNull() ?: 180
         val estimatedStepLength = Util.estimatedStepLengthCm(height)
@@ -234,7 +227,7 @@ object AppPreferences {
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.BACKUP_RETENTION_COUNT] = value } }
 
     fun dailyGoalTargetFlow(): Flow<Int> = dataStore.data.map {
-        it[PreferenceKeys.DAILY_GOAL_TARGET] ?: 10000
+        it[PreferenceKeys.DAILY_GOAL_TARGET] ?: 5000
     }
 
     var dailyGoalTarget: Int

@@ -38,9 +38,6 @@
     <string name="week_display_format">Week %1$d</string>
     <string name="filters_title">Visible filters</string>
     <string name="filters_years">Year totals</string>
-    <string name="home_show_filter_bar">Show filter bar</string>
-    <string name="calories">%1$s kcal</string>
-    <string name="avg_per_day_pill">%1$s / day</string>
     <plurals name="goal_reached_times">
         <item quantity="one">Goal reached %d time</item>
         <item quantity="other">Goal reached %d times</item>
@@ -83,7 +80,6 @@
     <string name="header_data_backup">Backup</string>
     <string name="pref_height">Height</string>
     <string name="pref_step_length">Step length</string>
-    <string name="pref_weight">Weight</string>
     <string name="pref_vehicle_filter_title">Accurate steps filtering</string>
     <string name="pref_vehicle_filter_summary">Use offline Activity Recognition API to filter out steps detected in a car, bus, or on a bike. Requires Google Play Services.</string>
     <string name="vehicle_filter_unavailable">Activity Recognition is unavailable on this device</string>
@@ -169,9 +165,7 @@
     <!-- Units -->
     <string name="unit_ft">ft</string>
     <string name="unit_in">in</string>
-    <string name="unit_lbs">lbs</string>
     <string name="unit_cm">cm</string>
-    <string name="unit_kg">kg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mi</string>
 
@@ -204,6 +198,9 @@
     <string name="pause_indefinitely">Until I resume</string>
     <string name="resume_at_time">Resume at time</string>
     <string name="step_counting_paused_until">Step counting paused until %s</string>
+    <string name="paused_strip_summary">Tap to resume.</string>
+    <string name="pref_resume_counting">Resume step counting</string>
+    <string name="pref_pause_summary">For a while or until you resume</string>
     <string name="step_counting_resumed_auto">Step counting resumed automatically</string>
 
     <!-- Announcement / star prompt bottom sheet -->
@@ -255,17 +252,17 @@
     <string name="onboarding_pocket_note_manual">This phone has no one-tap prompt. Find StepMate in the following list and choose "Unrestricted" or "Don\'t optimize".</string>
     <string name="onboarding_pocket_note_none">This phone didn\'t open a battery settings screen. Look under Settings > Apps > StepMate > Battery.</string>
 
-    <!-- Onboarding: 4. height and weight -->
+    <!-- Onboarding: 4. height -->
     <string name="onboarding_body_label">About you</string>
     <string name="onboarding_body_title">Personal details for estimates</string>
-    <string name="onboarding_body_body">Height decides your step length, and weight the calorie burn estimate. Both stay on this phone only.</string>
+    <string name="onboarding_body_body">Your height sets the step length used to estimate distance. It stays on this phone only.</string>
     <string name="onboarding_body_note">You can adjust these preferences later in settings.</string>
 
     <!-- Onboarding: 5. daily goal and reminders -->
     <string name="onboarding_goal_label">Daily goal</string>
     <string name="onboarding_goal_title">Picking a daily goal</string>
-    <string name="onboarding_goal_body">Fill the progress bar on the home screen each day! You can select a preset, set your own, or switch it off entirely. You can adjust it dynamically as you wish, this setting doesn\t affect your step data.</string>
-    <string name="onboarding_goal_preview">~%1$s %2$s and %3$d kcal / day</string>
+    <string name="onboarding_goal_body">Pick a number of steps to aim for each day: a preset, your own, or none at all. You can change it any time; it doesn\'t affect your step data.</string>
+    <string name="onboarding_goal_preview">That\'s about %1$s %2$s a day.</string>
     <string name="onboarding_reminders_summary">Lets StepMate show today\'s step count in a notification. Recommended.</string>
     <string name="onboarding_reminders_on">Allowed</string>
     <string name="onboarding_reminders_blocked">Blocked by Android. Tap to open notification settings</string>

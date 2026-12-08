@@ -14,7 +14,7 @@ object StepColors {
     val Green = Color(0xFF43A047)
     val Blue = Color(0xFF1E88E5)
 
-    private const val FALLBACK_GOAL = 10_000
+    private const val FALLBACK_GOAL = 5_000
 
     fun forRatio(ratio: Float): Color = when {
         ratio < 1f / 3f -> Red

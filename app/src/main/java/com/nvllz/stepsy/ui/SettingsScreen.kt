@@ -1,9 +1,13 @@
 package com.nvllz.stepsy.ui
 
 import android.content.Context
+import android.app.Activity
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.nvllz.stepsy.util.TimedPauseManager
+import com.nvllz.stepsy.util.resumeCounting
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -20,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -92,13 +95,13 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     val storedTheme by prefsState({ AppPreferences.themeFlow() }, { AppPreferences.theme })
     val storedHeight by prefsState({ AppPreferences.heightFlow() }, { AppPreferences.height })
-    val storedWeight by prefsState({ AppPreferences.weightFlow() }, { AppPreferences.weight })
     val storedStepLength by prefsState({ AppPreferences.stepLengthFlow() }, { AppPreferences.stepLength })
     val storedUnitSystem by prefsState({ AppPreferences.unitSystemFlow() }, { AppPreferences.unitSystem })
     val storedDateFormat by prefsState({ AppPreferences.dateFormatStringFlow() }, { AppPreferences.dateFormatString })
     val storedFirstDay by prefsState({ AppPreferences.firstDayOfWeekFlow() }, { AppPreferences.firstDayOfWeek })
     val storedDayStartHour by prefsState({ AppPreferences.dayStartHourFlow() }, { AppPreferences.dayStartHour })
     val storedVehicleFilter by prefsState({ AppPreferences.vehicleFilterEnabledFlow() }, { AppPreferences.vehicleFilterEnabled })
+    val paused by prefsState({ AppPreferences.isPausedFlow() }, { AppPreferences.isPaused })
 
     val imperial = storedUnitSystem == UnitSystem.IMPERIAL
     val hasPlayServices = isPlayServicesAvailable(ctx)
@@ -106,7 +109,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     val heightUnit = if (imperial) "${stringResource(R.string.unit_ft)}/${stringResource(R.string.unit_in)}"
     else stringResource(R.string.unit_cm)
     val stepLengthUnit = if (imperial) stringResource(R.string.unit_in) else stringResource(R.string.unit_cm)
-    val weightUnit = if (imperial) stringResource(R.string.unit_lbs) else stringResource(R.string.unit_kg)
 
     val heightSummary = heightDisplay(storedHeight, imperial, heightUnit)
     val estimatedStepLength = Util.estimatedStepLengthCm(storedHeight)
@@ -116,7 +118,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                 if (stepLengthDefault) estimatedStepLength else storedStepLength,
                 imperial, stepLengthUnit,
             )
-    val weightSummary = weightDisplay(storedWeight, imperial, weightUnit)
 
     val unitValue = if (imperial) "imperial" else "metric"
     val unitSummary = labelFromEntries(ctx, R.array.unit_system_entries, R.array.unit_system_values, unitValue)
@@ -148,6 +149,15 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     var activeDialog by remember { mutableStateOf<SettingsDialogState?>(null) }
     val toast = LocalToast.current
+    val pauseOptionsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringExtra(TileDialogActivity.EXTRA_TOAST_TEXT)?.let { message ->
+                toast.show(message, ToastKind.INFO, ToastState.DURATION_LONG)
+            }
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().background(StepsyTheme.colors.background).statusBarsPadding(),
@@ -181,19 +191,30 @@ fun SettingsScreen(onBack: () -> Unit) {
                     onClick = { activeDialog = SettingsDialogState.StepLength },
                 )
 
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.pref_weight),
-                    summary = weightSummary,
-                    icon = R.drawable.ic_weight,
-                    onClick = { activeDialog = SettingsDialogState.Weight },
-                )
             }
 
             SectionLabel(stringResource(R.string.header_general))
 
             SettingGroup {
+                SettingRow(
+                    title = stringResource(if (paused) R.string.pref_resume_counting else R.string.pause_step_counting),
+                    summary = if (paused) TimedPauseManager.getRemainingTimeText(ctx) ?: stringResource(R.string.step_counting_paused)
+                    else stringResource(R.string.pref_pause_summary),
+                    icon = if (paused) R.drawable.ic_play else R.drawable.ic_pause,
+                    onClick = {
+                        if (paused) {
+                            resumeCounting(ctx)
+                            toast.show(ctx.getString(R.string.step_counting_resumed), ToastKind.SUCCESS)
+                        } else {
+                            pauseOptionsLauncher.launch(
+                                Intent(ctx, TileDialogActivity::class.java).putExtra(TileDialogActivity.EXTRA_FROM_APP, true)
+                            )
+                        }
+                    },
+                )
+
+                SettingDivider()
+
                 SwitchSetting(
                     title = stringResource(R.string.pref_vehicle_filter_title),
                     summary = stringResource(
@@ -384,25 +405,6 @@ fun SettingsScreen(onBack: () -> Unit) {
             )
         }
 
-        SettingsDialogState.Weight -> NumberFieldDialog(
-            title = stringResource(R.string.pref_weight),
-            initial = weightDialogInitial(storedWeight, imperial),
-            suffix = weightUnit,
-            isValid = {
-                val v = it.toIntOrNull() ?: return@NumberFieldDialog false
-                if (imperial) v in 1..1100 else v in 1..500
-            },
-            onConfirm = { input ->
-                activeDialog = null
-                val kg = bodyWeightToKg(input, imperial)
-                scope.launch {
-                    AppPreferences.dataStore.edit { prefs ->
-                        prefs[AppPreferences.PreferenceKeys.WEIGHT] = kg.toString()
-                    }
-                }
-            },
-            onDismiss = { activeDialog = null },
-        )
 
         SettingsDialogState.UnitSystem -> ChoiceDialog(
             title = stringResource(R.string.unit_system),
@@ -596,9 +598,6 @@ private fun fmtNumber(value: Float): String {
     return fmt.format(value.toDouble())
 }
 
-private fun weightDialogInitial(kg: Int, imperial: Boolean): String =
-    if (imperial) (kg * Util.LB_PER_KG).roundToInt().toString() else kg.toString()
-
 private fun cmToTotalInches(cm: Int): Int = (cm / Util.CM_PER_INCH).roundToInt()
 
 private fun totalInchesToCm(inches: Int): Int = (inches * Util.CM_PER_INCH).roundToInt()
@@ -621,12 +620,6 @@ private fun stepLengthDisplay(cm: Float, imperial: Boolean, unit: String): Strin
     } else {
         "${fmtNumber(cm)} $unit"
     }
-
-private fun weightDisplay(kg: Int, imperial: Boolean, unit: String): String = if (imperial) {
-    "${(kg * Util.LB_PER_KG).roundToInt()} $unit"
-} else {
-    "$kg $unit"
-}
 
 @Composable
 private fun HeightImperialDialog(
@@ -709,22 +702,15 @@ private fun NumberField(
 }
 
 private enum class SettingsDialogState {
-    HeightMetric, HeightImperial, StepLength, Weight,
+    HeightMetric, HeightImperial, StepLength,
     UnitSystem, DayStartHour, DateFormat, FirstDayOfWeek,
     MockData, ClearData,
 }
 
 internal fun bodyHeightText(cm: Int, imperial: Boolean, unit: String): String = heightDisplay(cm, imperial, unit)
 
-internal fun bodyWeightText(kg: Int, imperial: Boolean, unit: String): String = weightDisplay(kg, imperial, unit)
-
 internal fun bodyStepLengthText(cm: Float, imperial: Boolean, unit: String): String =
     stepLengthDisplay(cm, imperial, unit)
-
-internal fun bodyWeightDialogInitial(kg: Int, imperial: Boolean): String = weightDialogInitial(kg, imperial)
-
-internal fun bodyWeightToKg(input: String, imperial: Boolean): Int =
-    if (imperial) (input.toInt() / Util.LB_PER_KG).roundToInt().coerceIn(1, 500) else input.toInt()
 
 @Composable
 internal fun BodyHeightImperialDialog(initialCm: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {

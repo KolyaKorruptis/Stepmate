@@ -1,17 +1,14 @@
 package com.nvllz.stepsy.ui
 
 import android.Manifest
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
@@ -35,13 +32,12 @@ import com.nvllz.stepsy.service.StepUpdates
 import com.nvllz.stepsy.ui.components.LocalToast
 import com.nvllz.stepsy.ui.components.ToastHost
 import com.nvllz.stepsy.ui.components.ToastKind
-import com.nvllz.stepsy.ui.components.ToastState
 import com.nvllz.stepsy.ui.components.rememberToastState
 import com.nvllz.stepsy.ui.onboarding.OnboardingFlow
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.BackupScheduler
-import com.nvllz.stepsy.util.TimedPauseManager
+import com.nvllz.stepsy.util.resumeCounting
 import com.nvllz.stepsy.util.TrackingAccess
 import com.nvllz.stepsy.util.Util
 import kotlinx.coroutines.Dispatchers
@@ -80,7 +76,6 @@ internal class MainActivity : AppCompatActivity() {
         val units: Util.UnitSystem,
         val dateFormat: String,
         val height: Int,
-        val weight: Int,
         val stepLength: Float,
     )
 
@@ -89,7 +84,6 @@ internal class MainActivity : AppCompatActivity() {
         AppPreferences.unitSystem,
         AppPreferences.dateFormatString,
         AppPreferences.height,
-        AppPreferences.weight,
         AppPreferences.stepLength,
     )
 
@@ -124,16 +118,6 @@ internal class MainActivity : AppCompatActivity() {
 
         val toast = rememberToastState()
 
-        val pauseOptionsLauncher = rememberLauncherForActivityResult(
-            ActivityResultContracts.StartActivityForResult()
-        ) { result ->
-            if (result.resultCode == Activity.RESULT_OK) {
-                result.data?.getStringExtra(TileDialogActivity.EXTRA_TOAST_TEXT)?.let { message ->
-                    toast.show(message, ToastKind.INFO, ToastState.DURATION_LONG)
-                }
-            }
-        }
-
         Box(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalToast provides toast) {
                 Crossfade(
@@ -158,23 +142,10 @@ internal class MainActivity : AppCompatActivity() {
                         HomeScreen(
                             steps = live.steps,
                             paused = paused,
-                            onTogglePause = {
-                                TimedPauseManager.clearPauseEndTime(ctx)
-                                startService(Intent(ctx, MotionService::class.java).apply {
-                                    action = if (paused) MotionService.ACTION_RESUME_COUNTING else MotionService.ACTION_PAUSE_COUNTING
-                                    putExtra(MotionService.EXTRA_SUPPRESS_TOAST, true)
-                                })
-                                pending = !paused
-                                toast.show(
-                                    ctx.getString(if (paused) R.string.step_counting_resumed else R.string.step_counting_paused),
-                                    if (paused) ToastKind.SUCCESS else ToastKind.INFO,
-                                )
-                            },
-                            onPauseOptions = {
-                                pauseOptionsLauncher.launch(
-                                    Intent(ctx, TileDialogActivity::class.java)
-                                        .putExtra(TileDialogActivity.EXTRA_FROM_APP, true)
-                                )
+                            onResume = {
+                                resumeCounting(ctx)
+                                pending = false
+                                toast.show(ctx.getString(R.string.step_counting_resumed), ToastKind.SUCCESS)
                             },
                             onUpdateSteps = { n ->
                                 ContextCompat.startForegroundService(ctx, Intent(ctx, MotionService::class.java)

@@ -20,6 +20,7 @@ import com.nvllz.stepsy.ui.components.PauseStepCountingDialog
 import com.nvllz.stepsy.ui.components.TimePickerDialog
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
+import com.nvllz.stepsy.util.TimedPauseManager
 import com.nvllz.stepsy.util.Util
 import kotlinx.coroutines.delay
 import java.util.Calendar
@@ -114,6 +115,7 @@ class TileDialogActivity : AppCompatActivity() {
             startService(it)
         }
 
+        TimedPauseManager.setPauseEndTime(this, endTime, durationMinutes)
         AppPreferences.isPaused = true
 
         val formatted = android.text.format.DateFormat

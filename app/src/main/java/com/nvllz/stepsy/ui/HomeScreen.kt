@@ -1,29 +1,19 @@
 package com.nvllz.stepsy.ui
 
 import android.app.Activity
-import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.*
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,29 +22,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,11 +46,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.YearMonth
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.abs
 
 private fun calToDow(cal: Int): DayOfWeek = DayOfWeek.of((cal + 5) % 7 + 1)
 
@@ -101,8 +72,7 @@ private fun <T> rememberRefreshed(vararg keys: Any?, compute: () -> T): T {
 internal fun HomeScreen(
     steps: Int,
     paused: Boolean,
-    onTogglePause: () -> Unit,
-    onPauseOptions: () -> Unit,
+    onResume: () -> Unit,
     onUpdateSteps: (Int) -> Unit,
     stepsBlocked: Boolean = false,
     onFixSteps: () -> Unit = {},
@@ -111,47 +81,6 @@ internal fun HomeScreen(
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
-    var filterRowHeight by remember { mutableIntStateOf(0) }
-    var filterRowApplied by remember { mutableStateOf(false) }
-    val filterRowHidden by remember {
-        derivedStateOf { filterRowHeight > 0 && scroll.value >= filterRowHeight }
-    }
-
-    val fabShown = remember { mutableStateOf(true) }
-    val fabPulse = remember { Animatable(1f) }
-    var fabPulseArmed by remember { mutableStateOf(false) }
-    LaunchedEffect(paused) {
-        if (fabPulseArmed && paused) {
-            fabPulse.snapTo(1f)
-            fabPulse.animateTo(1.06f, tween(130, easing = FastOutSlowInEasing))
-            fabPulse.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
-        }
-        fabPulseArmed = true
-    }
-    LaunchedEffect(scroll, filterRowHeight) {
-        var concealedNow = false
-        if (!filterRowApplied && filterRowHeight > 0) {
-            scroll.scrollTo(filterRowHeight)
-            filterRowApplied = true
-            concealedNow = true
-        }
-
-        var prev = scroll.value
-        if (concealedNow) fabShown.value = true
-        snapshotFlow { scroll.value }.collect { value ->
-            val delta = value - prev
-            prev = value
-            when {
-                value <= 0 -> fabShown.value = true
-                delta > 2 -> fabShown.value = false
-                delta < -2 -> fabShown.value = true
-            }
-        }
-    }
-    LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(300)
-        if (filterRowHeight == 0) filterRowApplied = true
-    }
     val today = Util.logicalToday()
 
     var filters by remember { mutableStateOf(loadFilterVisibility(ctx)) }
@@ -225,25 +154,8 @@ internal fun HomeScreen(
         delay(5_000)
         version++
     }
-    var lastGoal by remember { mutableStateOf(goal) }
-    LaunchedEffect(goal) { if (goal > 0) lastGoal = goal }
     val dayView = pickedDay != null || selection == Selection.Range(StepRange.TODAY)
     val s = summary
-    val ringBase = when {
-        isTodayView -> steps
-        pickedDay != null -> s.steps
-        else -> s.avg ?: 0
-    }
-    val progress = if (goal > 0) ringBase.toFloat() / goal else 0f
-    val heroReached = goal > 0 && progress >= 1f
-    val pillProgress = if (goal > 0) progress else 1f
-    val heroAnim = remember { Animatable(progress.coerceIn(0f, 10f)) }
-    LaunchedEffect(progress) {
-        heroAnim.animateTo(
-            progress.coerceIn(0f, 10f),
-            spring(dampingRatio = 1f, stiffness = Spring.StiffnessLow),
-        )
-    }
     val dayHeaderFormat = remember { SimpleDateFormat(AppPreferences.dateFormatString, Locale.getDefault()) }
     fun dayHeader(d: LocalDate): String =
         dayHeaderFormat.format(Date(Util.dateStringToCalendarMillis(d.toString())))
@@ -273,22 +185,10 @@ internal fun HomeScreen(
         toast.show(ctx.getString(R.string.steps_updated), ToastKind.SUCCESS)
     }
 
-    fun scrollToFold(fast: Boolean = false) {
+    fun scrollToTop(fast: Boolean = false) {
         scope.launch {
-            scroll.animateScrollTo(
-                filterRowHeight,
-                tween(if (fast) 250 else 850, easing = FastOutSlowInEasing)
-            )
+            scroll.animateScrollTo(0, tween(if (fast) 250 else 850, easing = FastOutSlowInEasing))
         }
-    }
-
-    fun jumpToToday() {
-        selection = Selection.Range(StepRange.TODAY)
-        saveSelection(ctx, selection)
-        pickedDay = null
-        selectedDate = today
-        jumpKey.intValue++
-        scrollToFold()
     }
 
     fun selectFilter(sel: Selection) {
@@ -296,63 +196,20 @@ internal fun HomeScreen(
         pickedDay = null
         selectedDate = today
         saveSelection(ctx, sel)
-    }
-
-    fun moveFilter(dir: Int) {
-        val list = rangesLive
-        val i = list.indexOfFirst { it.first == selection }
-        val sel = if (i >= 0) list[(i + dir).coerceIn(0, list.size - 1)].first
-        else (list.firstOrNull { it.first == loadSavedRange(ctx) } ?: list.first()).first
-        selectFilter(sel ?: return)
-    }
-
-    var swipeStepped by remember { mutableStateOf(false) }
-    var countAccepted by remember { mutableStateOf<Pair<String, Int>?>(null) }
-    val countKey = pickedDay?.toString() ?: selection.toString()
-    val accepted = countAccepted
-    val countLanded = accepted?.first == countKey && accepted.second != s.steps
-    if (accepted == null || accepted.first != countKey || accepted.second != s.steps) {
-        countAccepted = countKey to s.steps
-    }
-    SideEffect { if (countLanded) swipeStepped = false }
-
-    fun stepDay(dir: Int) {
-        val cur = pickedDay ?: return
-        val t = Util.logicalToday()
-        val lower = minOf(minDate, t)
-        if (lower > t) return
-        val next = cur.plusDays(dir.toLong()).coerceIn(lower, t)
-        if (next == cur) return
-        pickedDay = next
-        selectedDate = next
-        swipeStepped = true
-    }
-
-    fun stepMonth(dir: Int) {
-        val cur = selection as? Selection.Month ?: return
-        val (y, m) = cur
-        val t = Util.logicalToday()
-        val next = YearMonth.of(y, m).plusMonths(dir.toLong())
-        val todayMonth = YearMonth.from(t)
-        if (next.isAfter(todayMonth) || next.isBefore(YearMonth.from(minOf(minDate, t)))) return
-        selection = Selection.Month(next.year, next.monthValue)
-        selectedDate = next.atDay(1)
-        swipeStepped = true
-    }
-
-    fun moveSelection(dir: Int) = when {
-        pickedDay != null -> stepDay(dir)
-        selection is Selection.Month -> stepMonth(dir)
-        else -> moveFilter(dir)
+        if (sel == Selection.Range(StepRange.TODAY)) jumpKey.intValue++
     }
 
     Box(Modifier.fillMaxSize().background(StepsyTheme.colors.background)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            TopBar(
-                onOpen = onOpen,
-                showToday = pickedDay != null || selection != Selection.Range(StepRange.TODAY),
-                onToday = ::jumpToToday,
-            )
+            TopBar(onOpen = onOpen) {
+                PillSelector(
+                    options = ranges, selected = if (pickedDay == null) selection else null,
+                    onLongClick = { showFilterPicker = true },
+                    onSelect = { sel -> if (sel != null) selectFilter(sel) },
+                    chipPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+                    alignment = Alignment.CenterStart,
+                )
+            }
 
             AnimatedVisibility(
                 visible = stepsBlocked,
@@ -360,75 +217,25 @@ internal fun HomeScreen(
                 exit = fadeOut() + shrinkVertically(),
             ) { StepsOffStrip(onFixSteps) }
 
+            AnimatedVisibility(
+                visible = paused && !stepsBlocked,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) { PausedStrip(onResume) }
+
             Column(
                 Modifier
                     .weight(1f)
-                    .graphicsLayer { alpha = if (filterRowApplied) 1f else 0f }
                     .verticalScroll(scroll)
                     .padding(horizontal = 16.dp)
             ) {
-                PillSelector(
-                    options = ranges, selected = if (pickedDay == null) selection else null,
-                    onLongClick = { showFilterPicker = true },
-                    onSelect = { sel -> if (sel != null) selectFilter(sel) },
-                    modifier = Modifier.onSizeChanged { filterRowHeight = it.height },
-                )
 
                 Column(
                     Modifier.fillMaxWidth()
-                        .padding(bottom = 20.dp)
-                        .pointerInput(Unit) {
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val slop = viewConfiguration.touchSlop
-                                var totalX = 0f
-                                var totalY = 0f
-                                var claimed = false
-                                var dragX = 0f
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                    if (change.isConsumed) break
-                                    val delta = change.positionChange()
-                                    totalX += delta.x
-                                    totalY += delta.y
-                                    when {
-                                        claimed -> {
-                                            dragX += delta.x
-                                            change.consume()
-                                        }
-                                        abs(totalX) >= slop && abs(totalX) > abs(totalY) -> {
-                                            claimed = true
-                                            dragX = totalX
-                                            change.consume()
-                                        }
-                                        abs(totalY) >= slop && abs(totalY) >= abs(totalX) -> break
-                                    }
-                                    if (!change.pressed) break
-                                }
-                                if (claimed) {
-                                    when {
-                                        dragX <= -72.dp.toPx() -> moveSelection(+1)
-                                        dragX >= 72.dp.toPx() -> moveSelection(-1)
-                                    }
-                                }
-                            }
-                        },
+                        .padding(bottom = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Box(Modifier.fillMaxWidth().height(30.dp), contentAlignment = Alignment.Center) {
-                        FilterBarCaret(
-                            visible = filterRowHidden,
-                            onClick = {
-                                scope.launch {
-                                    scroll.animateScrollTo(
-                                        0,
-                                        tween(850, easing = FastOutSlowInEasing)
-                                    )
-                                }
-                            },
-                        )
-                    }
+                    Spacer(Modifier.height(16.dp))
 
                     AnimatedContent(
                         targetState = selection,
@@ -450,17 +257,12 @@ internal fun HomeScreen(
                         },
                         label = "heroPage",
                     ) { sel ->
-                        val mult = goalMultiplier(ringBase, goal)
                         val showGoalDays = !dayView
                         val live = sel == selection
                         var goalDaysLive by remember { mutableStateOf(showGoalDays) }
                         if (live) goalDaysLive = showGoalDays
                         var goalDaysShown by remember { mutableStateOf(s.goalDays) }
                         if (goalDaysLive) goalDaysShown = s.goalDays
-                        var multShown by remember { mutableStateOf("") }
-                        if (mult != null) multShown = mult
-                        var multLive by remember { mutableStateOf(mult != null) }
-                        if (live) multLive = mult != null
                         var headerShown by remember { mutableStateOf("") }
                         val day = pickedDay
                         if (live) headerShown = if (day != null) dayHeader(day) else s.header
@@ -486,7 +288,7 @@ internal fun HomeScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 ),
                                 Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = editable) { editSteps = true },
-                                duration = if (swipeStepped) 0 else CountTextDefaultDuration,
+                                duration = CountTextDefaultDuration,
                             )
                             Text(
                                 ctx.resources.getQuantityString(R.plurals.steps_word, s.steps).uppercase(),
@@ -495,86 +297,10 @@ internal fun HomeScreen(
                                 modifier = Modifier.offset(y = (-2).dp),
                             )
                             if (goal > 0) {
-                                HeroBar(heroAnim.asState(), progress, Modifier.padding(top = 18.dp, bottom = 8.dp))
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.weight(1f)) {
-                                        androidx.compose.animation.AnimatedVisibility(goalDaysLive, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                                            Text(ctx.resources.getQuantityString(R.plurals.goal_reached_times, goalDaysShown, goalDaysShown),
-                                                fontSize = 14.sp, color = StepsyTheme.colors.accent)
-                                        }
-                                    }
-                                    androidx.compose.animation.AnimatedVisibility(multLive, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
-                                        val lapColor = StepColors.forRatio(progress)
-                                        Text(multShown, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, color = lapColor,
-                                            modifier = Modifier.clip(CircleShape).background(lapColor.copy(alpha = 0.15f))
-                                                .padding(horizontal = 5.dp, vertical = 0.dp))
-                                    }
-                                }
-                            }
-                            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val mono = MaterialTheme.colorScheme.onSurface
-                                StatPill(
-                                    R.drawable.ic_distance, s.steps,
-                                    { st -> ctx.getString(R.string.distance_today, Util.stepsToDistance(st), Util.distanceUnit()) },
-                                    mono,
-                                )
-                                AnimatedContent(
-                                    dayView,
-                                    transitionSpec = {
-                                        (fadeIn(tween(180)) togetherWith fadeOut(tween(180))) using SizeTransform(clip = false)
-                                    },
-                                    contentAlignment = Alignment.Center,
-                                    label = "pill2",
-                                ) { day ->
-                                    if (day) StatPill(
-                                        R.drawable.ic_calories, s.steps,
-                                        { st -> ctx.getString(R.string.calories, Util.formatKcal(Util.stepsToCalories(st), ctx)) },
-                                        mono,
-                                    )
-                                    else StatPill(
-                                        R.drawable.ic_steps, s.avg ?: 0,
-                                        { st -> ctx.getString(R.string.avg_per_day_pill, Util.formatSteps(st)) },
-                                        mono,
-                                    )
-                                }
-                            }
-                            val accent = StepsyTheme.colors.accent
-                            val shownGoal = if (goal > 0) goal else lastGoal
-                            AnimatedVisibility(
-                                visible = goal > 0,
-                                enter = fadeIn() + expandVertically(),
-                                exit = fadeOut() + shrinkVertically(),
-                            ) {
-                                Row(
-                                    Modifier
-                                        .padding(top = 8.dp)
-                                        .clip(CircleShape)
-                                        .background(StepsyTheme.colors.muted)
-                                        .clickable(role = Role.Button) {
-                                            ctx.startActivity(Intent(ctx, DailyGoalsActivity::class.java))
-                                        }
-                                        .padding(4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Row(
-                                        Modifier.padding(start = 10.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Icon(
-                                            painterResource(R.drawable.ic_target), null, tint = accent,
-                                            modifier = Modifier.padding(end = 8.dp).size(20.dp),
-                                        )
-                                        Text(
-                                            pluralStringResource(
-                                                R.plurals.steps_formatted, shownGoal, Util.formatSteps(shownGoal),
-                                            ),
-                                            fontSize = 16.sp, fontWeight = FontWeight.Medium, color = accent,
-                                        )
-                                        Icon(
-                                            painterResource(R.drawable.ic_chevron_right), null,
-                                            tint = accent.copy(alpha = 0.5f),
-                                            modifier = Modifier.padding(start = 2.dp).size(16.dp),
-                                        )
+                                Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
+                                    androidx.compose.animation.AnimatedVisibility(goalDaysLive, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                                        Text(ctx.resources.getQuantityString(R.plurals.goal_reached_times, goalDaysShown, goalDaysShown),
+                                            fontSize = 14.sp, color = StepsyTheme.colors.accent)
                                     }
                                 }
                             }
@@ -606,7 +332,7 @@ internal fun HomeScreen(
                             chart.dates.getOrNull(i)?.let { d ->
                                 if (!d.isAfter(today)) {
                                     selectedDate = d; pickedDay = d
-                                    scrollToFold(fast = true)
+                                    scrollToTop(fast = true)
                                 }
                             }
                         },
@@ -626,21 +352,12 @@ internal fun HomeScreen(
                             selection = Selection.Month(y, m)
                             pickedDay = null
                             selectedDate = LocalDate.of(y, m, 1)
-                            scrollToFold()
+                            scrollToTop()
                         },
                     )
                 }
                 Spacer(Modifier.navigationBarsPadding().height(12.dp))
             }
-        }
-
-        AnimatedVisibility(
-            fabShown.value,
-            Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp),
-            enter = if (paused) fadeIn() else scaleIn(initialScale = 0.5f) + fadeIn(),
-            exit = if (paused) fadeOut() else scaleOut(targetScale = 0.5f) + fadeOut(),
-        ) {
-            PauseFab(paused, fabPulse, onTogglePause, onPauseOptions)
         }
     }
 
@@ -742,40 +459,15 @@ internal fun FilterChipLabel(label: String, on: Boolean, modifier: Modifier = Mo
 @Composable
 private fun TopBar(
     onOpen: (Class<out Activity>, Int?) -> Unit,
-    showToday: Boolean,
-    onToday: () -> Unit,
+    content: @Composable RowScope.() -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).heightIn(min = 48.dp)) {
-        AnimatedVisibility(showToday, Modifier.align(Alignment.Center), enter = fadeIn() + scaleIn(), exit = fadeOut() + scaleOut()) {
-
-            Row(
-                Modifier
-                    .clip(CircleShape)
-                    .background(StepsyTheme.colors.muted)
-                    .border(1.dp, StepsyTheme.colors.accent.copy(alpha = 0.3f), CircleShape)
-                    .clickable(onClick = onToday)
-                    .padding(start = 10.dp, end = 15.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_chevron_right),
-                    stringResource(R.string.label_today),
-                    Modifier
-                        .rotate(180f)
-                        .padding(start = 10.dp)
-                        .size(16.dp)
-                )
-                Text(
-                    stringResource(R.string.label_today).uppercase(),
-                    fontSize = 12.sp,
-                    letterSpacing = 2.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp).heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) { Row(content = content) }
         Row(
-            Modifier.align(Alignment.CenterEnd),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -835,71 +527,3 @@ private fun TopBar(
     }
 }
 
-@Composable
-private fun FilterBarCaret(visible: Boolean, onClick: () -> Unit) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn() + scaleIn(initialScale = 0.5f),
-        exit = fadeOut() + scaleOut(targetScale = 0.5f),
-    ) {
-        Box(
-            Modifier
-                .width(48.dp)
-                .height(30.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_chevron_up),
-                stringResource(R.string.home_show_filter_bar),
-                tint = StepsyTheme.colors.accent.copy(alpha = 0.6f),
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun PauseFab(
-    paused: Boolean,
-    pulse: Animatable<Float, AnimationVector1D>,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val container by animateColorAsState(
-        if (paused) StepsyTheme.colors.special else MaterialTheme.colorScheme.onSurface,
-        label = "fabColor",
-    )
-    val label = stringResource(if (paused) R.string.action_resume else R.string.action_pause)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .graphicsLayer { scaleX = pulse.value; scaleY = pulse.value }
-            .clip(CircleShape).background(container)
-            .combinedClickable(onClickLabel = label, onClick = onClick, onLongClick = { if (!paused) onLongClick() }, role = Role.Button)
-            .animateContentSize(spring(stiffness = Spring.StiffnessMediumLow))
-            .height(56.dp).padding(horizontal = 16.dp),
-    ) {
-        AnimatedContent(
-            targetState = paused,
-            transitionSpec = {
-                (scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), initialScale = 0.4f) + fadeIn())
-                    .togetherWith(scaleOut(targetScale = 0.4f) + fadeOut())
-            },
-            label = "fabIcon",
-        ) { isPaused ->
-            Icon(
-                painterResource(if (isPaused) R.drawable.ic_play else R.drawable.ic_pause),
-                label, tint = StepsyTheme.colors.background,
-                modifier = Modifier.size(24.dp),
-            )
-        }
-        if (paused) {
-            Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                color = StepsyTheme.colors.background, modifier = Modifier.padding(start = 8.dp, end = 4.dp))
-        }
-    }
-}

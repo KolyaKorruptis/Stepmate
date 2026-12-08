@@ -73,9 +73,6 @@ import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.BodyHeightImperialDialog
 import com.nvllz.stepsy.ui.bodyHeightText
 import com.nvllz.stepsy.ui.bodyStepLengthText
-import com.nvllz.stepsy.ui.bodyWeightDialogInitial
-import com.nvllz.stepsy.ui.bodyWeightText
-import com.nvllz.stepsy.ui.bodyWeightToKg
 import com.nvllz.stepsy.ui.components.NumberFieldDialog
 import com.nvllz.stepsy.ui.components.PillSelector
 import com.nvllz.stepsy.ui.components.PrimaryButton
@@ -550,7 +547,6 @@ internal fun BodyPage(onNext: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val height by prefsState({ AppPreferences.heightFlow() }, { AppPreferences.height })
-    val weight by prefsState({ AppPreferences.weightFlow() }, { AppPreferences.weight })
     val system by prefsState({ AppPreferences.unitSystemFlow() }, { AppPreferences.unitSystem })
     val imperial = system == UnitSystem.IMPERIAL
     var dialog by rememberSaveable { mutableStateOf(0) }
@@ -558,7 +554,6 @@ internal fun BodyPage(onNext: () -> Unit) {
     val heightUnit = if (imperial) "${stringResource(R.string.unit_ft)}/${stringResource(R.string.unit_in)}"
     else stringResource(R.string.unit_cm)
     val stepLengthUnit = if (imperial) stringResource(R.string.unit_in) else stringResource(R.string.unit_cm)
-    val weightUnit = if (imperial) stringResource(R.string.unit_lbs) else stringResource(R.string.unit_kg)
     val unitOptions = remember(ctx) {
         ctx.resources.getStringArray(R.array.unit_system_values)
             .zip(ctx.resources.getStringArray(R.array.unit_system_entries)) { value, label -> value to label }
@@ -590,13 +585,6 @@ internal fun BodyPage(onNext: () -> Unit) {
                     summary = bodyHeightText(height, imperial, heightUnit),
                     icon = R.drawable.ic_height,
                     onClick = { dialog = 1 },
-                )
-                SettingDivider()
-                SettingRow(
-                    title = stringResource(R.string.pref_weight),
-                    summary = bodyWeightText(weight, imperial, weightUnit),
-                    icon = R.drawable.ic_weight,
-                    onClick = { dialog = 2 },
                 )
                 SettingDivider()
                 SettingRow(
@@ -643,25 +631,6 @@ internal fun BodyPage(onNext: () -> Unit) {
                 onDismiss = { dialog = 0 },
             )
         }
-        2 -> NumberFieldDialog(
-            title = stringResource(R.string.pref_weight),
-            initial = bodyWeightDialogInitial(weight, imperial),
-            suffix = weightUnit,
-            isValid = {
-                val v = it.toIntOrNull() ?: return@NumberFieldDialog false
-                if (imperial) v in 1..1100 else v in 1..500
-            },
-            onConfirm = { input ->
-                dialog = 0
-                val kg = bodyWeightToKg(input, imperial)
-                scope.launch {
-                    AppPreferences.dataStore.edit { prefs ->
-                        prefs[AppPreferences.PreferenceKeys.WEIGHT] = kg.toString()
-                    }
-                }
-            },
-            onDismiss = { dialog = 0 },
-        )
     }
 }
 
@@ -676,7 +645,6 @@ internal fun GoalPage(
     val scope = rememberCoroutineScope()
     val goal by prefsState({ AppPreferences.dailyGoalTargetFlow() }, { AppPreferences.dailyGoalTarget })
     val stepLength by prefsState({ AppPreferences.stepLengthFlow() }, { AppPreferences.stepLength })
-    val weight by prefsState({ AppPreferences.weightFlow() }, { AppPreferences.weight })
     val system by prefsState({ AppPreferences.unitSystemFlow() }, { AppPreferences.unitSystem })
     var customOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -690,12 +658,12 @@ internal fun GoalPage(
     val selected = if (isPreset) goal else -1
     val options = presets + (-1 to custom)
 
-    val preview = remember(goal, stepLength, weight, system) {
+    val preview = remember(goal, stepLength, system) {
         val km = Util.distanceFor(goal, stepLength, system)
         NumberFormat.getNumberInstance().apply {
             maximumFractionDigits = 1
             minimumFractionDigits = 1
-        }.format(km.toDouble()) to Util.caloriesFor(goal, weight)
+        }.format(km.toDouble())
     }
     val distanceUnit = stringResource(if (system == UnitSystem.IMPERIAL) R.string.unit_mi else R.string.unit_km)
 
@@ -722,7 +690,7 @@ internal fun GoalPage(
             )
             if (goal > 0) {
                 PageNote(
-                    stringResource(R.string.onboarding_goal_preview, preview.first, distanceUnit, preview.second),
+                    stringResource(R.string.onboarding_goal_preview, preview, distanceUnit),
                     center = true,
                 )
             } else {
