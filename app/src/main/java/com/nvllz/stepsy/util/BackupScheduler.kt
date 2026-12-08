@@ -21,6 +21,9 @@ object BackupScheduler {
     private const val TAG = "BackupScheduler"
     private const val IMMEDIATE_BACKUP_WORK_NAME = "stepmate_immediate_backup"
     private const val IMMEDIATE_CLEANUP_WORK_NAME = "stepmate_immediate_cleanup"
+
+    /** Automatic backups kept per file type; older ones are deleted after each backup. */
+    const val BACKUPS_TO_KEEP = 7
     private const val PERIODIC_BACKUP_WORK_NAME = "stepmate_periodic_backup"
 
     fun ensureBackupScheduled(context: Context) {
@@ -157,29 +160,6 @@ object BackupScheduler {
             totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60))
 
         return nextBackupTime
-    }
-
-    fun scheduleImmediateCleanup(context: Context) {
-        if (AppPreferences.backupFrequency == 0) {
-            Log.d(TAG, "Auto backup disabled - cannot schedule cleanup")
-            return
-        }
-
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
-            .build()
-
-        val cleanupWork = OneTimeWorkRequestBuilder<BackupWorker>()
-            .setConstraints(constraints)
-            .addTag("cleanup")
-            .build()
-
-        WorkManager.getInstance(context)
-            .enqueueUniqueWork(
-                IMMEDIATE_CLEANUP_WORK_NAME,
-                ExistingWorkPolicy.REPLACE,
-                cleanupWork
-            )
     }
 
     fun cancelBackup(context: Context) {
@@ -363,11 +343,7 @@ class BackupWorker(context: Context, workerParams: WorkerParameters) : Coroutine
     }
 
     private suspend fun cleanupOldBackups() {
-        val retentionCount = AppPreferences.backupRetention
-        if (retentionCount <= 0) {
-            Log.d(TAG, "Backup retention is disabled")
-            return
-        }
+        val retentionCount = BackupScheduler.BACKUPS_TO_KEEP
 
         val uriString = AppPreferences.backupLocationUri ?: return
         val uri = uriString.toUri()

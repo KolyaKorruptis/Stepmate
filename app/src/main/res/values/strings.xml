@@ -103,28 +103,24 @@
 
     <!-- Screen: Backup -->
     <string name="pref_backup_summary">Export and restore app data</string>
-    <string name="backup_frequency">Auto backup frequency</string>
-    <string name="backup_retention_count">Number of backups to keep</string>
-    <string name="backup_location">Auto backup location</string>
-    <string name="backup_location_not_set">Not set</string>
     <string name="backup_location_required">Set a backup location first to enable automatic backups.</string>
-    <string name="manual_backup">Backup all data now</string>
+    <string name="section_backup">Backup</string>
+    <string name="auto_backup">Automatic backup</string>
+    <string name="auto_backup_summary">%1$s · %2$s · next %3$s %4$s</string>
+    <string name="backup_change_folder">Change folder…</string>
+    <string name="manual_backup">Back up now</string>
     <string name="manual_backup_successful">Manual backup successful</string>
     <string name="backup_all_summary">Save your history and settings to a .json file.</string>
-    <string name="section_legacy">Legacy</string>
     <string name="legacy_export_title">Export to CSV</string>
-    <string name="legacy_export_summary">Steps only (date,steps). For spreadsheets and older versions.</string>
+    <string name="legacy_export_summary">Date and steps, for spreadsheets.</string>
     <string name="import_unsupported">This backup was created using a newer version of StepMate. Update the app and try again.</string>
-    <string name="import_data_summary">Restore from a StepMate backup .json or a legacy .csv file.</string>
+    <string name="import_data_summary">Restore from a StepMate or Stepsy backup (.json) or a CSV file.</string>
     <string name="import_invalid_file">This file is invalid</string>
     <string name="import_warning_title">Replace step data</string>
     <string name="import_warning_message">All existing data will be replaced with the imported data. Continue?</string>
     <string name="import_warning_full">This will replace all your data and settings with the backup data.</string>
-    <string name="import_warning_csv">This will replace your step history with the contents of the backup file and clear hourly data.</string>
+    <string name="import_warning_csv">This will replace your step history with the contents of the CSV file.</string>
     <string name="section_import">Import</string>
-    <string name="section_export">Export</string>
-    <string name="backup_retention_all">All</string>
-    <string name="next_backup_summary">%1$s · %2$s %3$s</string>
     <string name="cannot_open_file">Cannot open file</string>
     <string name="import_result">Imported %1$d entries (%2$d failed). %3$s</string>
     <string name="today_steps_set">Today\'s steps set to %1$d.</string>

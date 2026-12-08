@@ -101,7 +101,6 @@ internal object DebugTools {
         AppPreferences.PreferenceKeys.VEHICLE_FILTER_ENABLED,
         AppPreferences.PreferenceKeys.BACKUP_LOCATION_URI,
         AppPreferences.PreferenceKeys.BACKUP_FREQUENCY,
-        AppPreferences.PreferenceKeys.BACKUP_RETENTION_COUNT,
         AppPreferences.PreferenceKeys.DAILY_GOAL_TARGET,
         AppPreferences.PreferenceKeys.SETUP_CARD_DISMISSED,
     )

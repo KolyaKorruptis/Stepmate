@@ -32,7 +32,6 @@ object AppPreferences {
         val VEHICLE_FILTER_ENABLED               = booleanPreferencesKey("vehicle_filter_enabled")
         val BACKUP_LOCATION_URI                  = stringPreferencesKey("backup_location_uri")
         val BACKUP_FREQUENCY                     = stringPreferencesKey("backup_frequency")
-        val BACKUP_RETENTION_COUNT               = intPreferencesKey("backup_retention")
         val DAILY_GOAL_TARGET                    = intPreferencesKey("daily_goal_target")
         val IS_PAUSED                            = booleanPreferencesKey("is_paused")
         val ONBOARDING_COMPLETED                 = booleanPreferencesKey("onboarding_completed")
@@ -44,14 +43,14 @@ object AppPreferences {
         listOf(
             STEPS, DATE, THEME, HEIGHT, STEP_LENGTH, UNIT_SYSTEM,
             APP_VERSION_CODE,
-            VEHICLE_FILTER_ENABLED, BACKUP_LOCATION_URI, BACKUP_FREQUENCY, BACKUP_RETENTION_COUNT,
+            VEHICLE_FILTER_ENABLED, BACKUP_LOCATION_URI, BACKUP_FREQUENCY,
             DAILY_GOAL_TARGET, IS_PAUSED, ONBOARDING_COMPLETED, SETUP_CARD_DISMISSED,
         ).map { it.name }.toSet()
     }
 
     val EXPORT_EXCLUDED_KEYS: Set<String> = setOf(
         "STEPS", "DATE", "is_paused", "app_version_code", "onboarding_completed",
-        "setup_card_dismissed", "backup_location_uri", "backup_frequency", "backup_retention",
+        "setup_card_dismissed", "backup_location_uri", "backup_frequency",
     )
 
     lateinit var dataStore: DataStore<Preferences>
@@ -174,20 +173,17 @@ object AppPreferences {
         }
 
     fun backupFrequencyFlow(): Flow<Int> = dataStore.data.map {
-        it[PreferenceKeys.BACKUP_FREQUENCY]?.toIntOrNull() ?: 0
+        // Off, daily or weekly; older intervals map to the nearest of these.
+        when (it[PreferenceKeys.BACKUP_FREQUENCY]?.toIntOrNull() ?: 0) {
+            in Int.MIN_VALUE..0 -> 0
+            in 1..3 -> 1
+            else -> 7
+        }
     }
 
     var backupFrequency: Int
         get() = runBlocking { backupFrequencyFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.BACKUP_FREQUENCY] = value.toString() } }
-
-    fun backupRetentionFlow(): Flow<Int> = dataStore.data.map {
-        it[PreferenceKeys.BACKUP_RETENTION_COUNT] ?: 5
-    }
-
-    var backupRetention: Int
-        get() = runBlocking { backupRetentionFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.BACKUP_RETENTION_COUNT] = value } }
 
     fun dailyGoalTargetFlow(): Flow<Int> = dataStore.data.map {
         it[PreferenceKeys.DAILY_GOAL_TARGET] ?: 5000

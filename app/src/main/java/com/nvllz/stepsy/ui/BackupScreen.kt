@@ -8,11 +8,6 @@ import android.provider.DocumentsContract
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -23,8 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -50,7 +42,6 @@ import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.components.ChoiceDialog
 import com.nvllz.stepsy.ui.components.ImportWarningDialog
 import com.nvllz.stepsy.ui.components.LocalToast
-import com.nvllz.stepsy.ui.components.PillSelector
 import com.nvllz.stepsy.ui.components.ScreenHeader
 import com.nvllz.stepsy.ui.components.SectionLabel
 import com.nvllz.stepsy.ui.components.SettingDivider
@@ -72,6 +63,7 @@ import java.util.Date
 import java.util.Locale
 
 private const val TAG = "BackupScreen"
+private const val CHANGE_FOLDER = -1
 
 @Composable
 fun BackupScreen(onBack: () -> Unit) {
@@ -83,19 +75,13 @@ fun BackupScreen(onBack: () -> Unit) {
         { AppPreferences.backupFrequencyFlow() },
         { AppPreferences.backupFrequency },
     )
-    val storedRetention by prefsState(
-        { AppPreferences.backupRetentionFlow() },
-        { AppPreferences.backupRetention },
-    )
     val storedLocationUri by prefsState(
         { AppPreferences.backupLocationUriFlow() },
         { AppPreferences.backupLocationUri },
     )
 
     var pendingFrequency by remember { mutableStateOf<Int?>(null) }
-    var pendingRetention by remember { mutableStateOf<Int?>(null) }
     val frequency = pendingFrequency ?: storedFrequency
-    val retention = pendingRetention ?: storedRetention
 
     var resumeTick by remember { mutableIntStateOf(0) }
     var scheduleTick by remember { mutableIntStateOf(0) }
@@ -143,11 +129,6 @@ fun BackupScreen(onBack: () -> Unit) {
     val frequencyLabel =
         frequencyOptions.firstOrNull { it.first == frequency }?.second ?: frequency.toString()
 
-    val retentionAll = stringResource(R.string.backup_retention_all)
-    val retentionOptions = remember(retentionAll) {
-        listOf(0 to retentionAll) + (1..5).map { it to it.toString() }
-    }
-
     val backupLocationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -188,14 +169,6 @@ fun BackupScreen(onBack: () -> Unit) {
                         BackupImport.Format.CSV -> {
                             pendingImportUri = uri
                             pendingImportFormat = BackupImport.Format.CSV
-                        }
-                        BackupImport.Format.PATH -> {
-                            pendingImportUri = uri
-                            pendingImportFormat = BackupImport.Format.PATH
-                        }
-                        BackupImport.Format.PASEO -> {
-                            pendingImportUri = uri
-                            pendingImportFormat = BackupImport.Format.PASEO
                         }
                         BackupImport.Format.UNSUPPORTED ->
                             toast.show(ctx.getString(R.string.import_unsupported), ToastKind.ERROR)
@@ -289,18 +262,6 @@ fun BackupScreen(onBack: () -> Unit) {
         }
     }
 
-    fun selectRetention(value: Int) {
-        if (value == retention) return
-        pendingRetention = value
-        scope.launch {
-            AppPreferences.dataStore.edit { prefs ->
-                prefs[AppPreferences.PreferenceKeys.BACKUP_RETENTION_COUNT] = value
-            }
-            if (frequency > 0) BackupScheduler.scheduleImmediateCleanup(ctx)
-            pendingRetention = null
-        }
-    }
-
     val locationDisplayPath = remember(storedLocationUri) {
         storedLocationUri?.let { uriString ->
             try {
@@ -310,7 +271,6 @@ fun BackupScreen(onBack: () -> Unit) {
             }
         }
     }
-    val locationSummary = locationDisplayPath ?: stringResource(R.string.backup_location_not_set)
 
     val nextBackupParts = remember(resumeTick, scheduleTick, frequency, locationSet) {
         val time = BackupScheduler.getNextBackupTime(ctx)
@@ -323,9 +283,13 @@ fun BackupScreen(onBack: () -> Unit) {
         }
     }
 
-    val frequencySummary = when (val parts = nextBackupParts) {
+    // "Daily · Documents/StepMate · next Wed 9 Dec 00:00", or just "Off".
+    val autoBackupSummary = when (val parts = nextBackupParts) {
         null -> frequencyLabel
-        else -> stringResource(R.string.next_backup_summary, frequencyLabel, parts.first, parts.second)
+        else -> stringResource(
+            R.string.auto_backup_summary, frequencyLabel,
+            locationDisplayPath.orEmpty().ifEmpty { "/" }, parts.first, parts.second,
+        )
     }
 
     Column(
@@ -347,12 +311,12 @@ fun BackupScreen(onBack: () -> Unit) {
                 )
             }
 
-            SectionLabel(stringResource(R.string.section_export))
+            SectionLabel(stringResource(R.string.section_backup))
 
             SettingGroup {
                 SettingRow(
-                    title = stringResource(R.string.backup_frequency),
-                    summary = frequencySummary,
+                    title = stringResource(R.string.auto_backup),
+                    summary = autoBackupSummary,
                     icon = R.drawable.ic_frequency,
                     onClick = {
                         if (locationSet) {
@@ -363,37 +327,6 @@ fun BackupScreen(onBack: () -> Unit) {
                     },
                 )
 
-                AnimatedVisibility(
-                    visible = frequency > 0,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
-                    Column(
-                        Modifier.padding(start = 56.dp, end = 20.dp, top = 14.dp, bottom = 10.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.backup_retention_count),
-                            fontSize = 16.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                        PillSelector(
-                            options = retentionOptions,
-                            selected = retention.takeIf { it in 0..5 },
-                            onSelect = ::selectRetention,
-                        )
-                    }
-                }
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.backup_location),
-                    summary = locationSummary,
-                    icon = R.drawable.ic_location,
-                    onClick = { promptBackupLocation(openFrequencyAfterwards = false) },
-                )
-
                 SettingDivider()
 
                 SettingRow(
@@ -402,11 +335,9 @@ fun BackupScreen(onBack: () -> Unit) {
                     icon = R.drawable.ic_export,
                     onClick = ::promptFullExport,
                 )
-            }
 
-            SectionLabel(stringResource(R.string.section_legacy))
+                SettingDivider()
 
-            SettingGroup {
                 SettingRow(
                     title = stringResource(R.string.legacy_export_title),
                     summary = stringResource(R.string.legacy_export_summary),
@@ -421,12 +352,15 @@ fun BackupScreen(onBack: () -> Unit) {
 
     if (choosingFrequency) {
         ChoiceDialog(
-            title = stringResource(R.string.backup_frequency),
-            options = frequencyOptions,
+            title = stringResource(R.string.auto_backup),
+            // The last entry picks another folder; the choice is kept.
+            options = frequencyOptions + (CHANGE_FOLDER to stringResource(R.string.backup_change_folder)),
             selected = frequency,
             onSelect = { value ->
                 choosingFrequency = false
-                if (value != frequency) {
+                if (value == CHANGE_FOLDER) {
+                    promptBackupLocation(openFrequencyAfterwards = false)
+                } else if (value != frequency) {
                     pendingFrequency = value
                     scope.launch {
                         AppPreferences.dataStore.edit { prefs ->
