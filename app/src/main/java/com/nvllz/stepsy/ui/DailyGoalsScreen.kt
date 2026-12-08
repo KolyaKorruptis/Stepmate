@@ -2,15 +2,11 @@ package com.nvllz.stepsy.ui
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,9 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RangeSlider
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -60,7 +53,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -80,7 +72,6 @@ import com.nvllz.stepsy.ui.components.SettingDivider
 import com.nvllz.stepsy.ui.components.SettingGroup
 import com.nvllz.stepsy.ui.components.SettingRow
 import com.nvllz.stepsy.ui.components.StepsyDialog
-import com.nvllz.stepsy.ui.components.SwitchSetting
 import com.nvllz.stepsy.ui.components.fieldColors
 import com.nvllz.stepsy.ui.theme.Chivo
 import com.nvllz.stepsy.ui.theme.StepsyTheme
@@ -90,7 +81,6 @@ import com.nvllz.stepsy.util.Util
 import com.nvllz.stepsy.util.WidgetManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 @Composable
@@ -99,19 +89,14 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val goal by prefsState({ AppPreferences.dailyGoalTargetFlow() }, { AppPreferences.dailyGoalTarget })
     val steps by prefsState({ AppPreferences.stepsFlow() }, { AppPreferences.steps })
-    val live by prefsState({ AppPreferences.liveNotificationFlow() }, { AppPreferences.liveNotification })
 
     var blocked by remember { mutableStateOf(blockedChannels(ctx)) }
-    val liveOff = blocked[MotionService.STEP_CHANNEL_ID] == true
-    val liveSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA
-    val liveMode = liveSupported && live
-    var promotionOff by remember { mutableStateOf(liveSupported && !NotificationChannels.canPromote(ctx)) }
+    val notificationOff = blocked[MotionService.STEP_CHANNEL_ID] == true
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 blocked = blockedChannels(ctx)
-                promotionOff = liveSupported && !NotificationChannels.canPromote(ctx)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -153,13 +138,7 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
                 SettingRow(
                     title = stringResource(R.string.step_notification_title),
                     summary = stringResource(
-                        when {
-                            liveOff -> R.string.live_notification_off
-                            liveMode && promotionOff -> R.string.channel_blocked
-                            liveMode && blocked[MotionService.LIVE_UPDATE_CHANNEL_ID] == true -> R.string.channel_blocked
-                            liveMode -> R.string.live_walk_description
-                            else -> R.string.live_steps_only
-                        },
+                        if (notificationOff) R.string.live_notification_off else R.string.live_steps_only,
                     ),
                     icon = R.drawable.ic_progress,
                     onClick = { choosingProgress = true },
@@ -181,12 +160,9 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
                     dismissText = null,
                 ) {
                     SettingGroup {
-                        val channels = buildList {
-                            add(MotionService.STEP_CHANNEL_ID to R.string.notification_category_steps_day)
-                            if (liveMode) {
-                                add(NotificationChannels.LIVE_UPDATE to R.string.notification_category_live_update)
-                            }
-                        }
+                        val channels = listOf(
+                            MotionService.STEP_CHANNEL_ID to R.string.notification_category_steps_day,
+                        )
                         channels.forEachIndexed { index, (channel, name) ->
                             if (index > 0) SettingDivider()
                             SettingRow(
@@ -221,43 +197,15 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
     if (choosingProgress) {
         val off = stringResource(R.string.live_notification_off)
         val stepsOnly = stringResource(R.string.live_steps_only)
-        val liveLabel = stringResource(R.string.live_notification_title)
         ChoiceDialog(
             title = stringResource(R.string.step_notification_title),
-            options = buildList {
-                add(0 to off)
-                add(1 to stepsOnly)
-                if (liveSupported) add(3 to liveLabel)
-            },
-            selected = when {
-                liveOff -> 0
-                liveMode -> 3
-                else -> 1
-            },
+            options = listOf(0 to off, 1 to stepsOnly),
+            selected = if (notificationOff) 0 else 1,
             onSelect = { choice ->
                 choosingProgress = false
-                when (choice) {
-                    0 -> openChannel(MotionService.STEP_CHANNEL_ID)
-                    1 -> {
-                        scope.launch {
-                            AppPreferences.liveNotification = false
-                            pushNotification()
-                        }
-                        if (liveOff) openChannel(MotionService.STEP_CHANNEL_ID)
-                    }
-                    3 -> {
-                        scope.launch {
-                            AppPreferences.liveNotification = true
-                            pushNotification()
-                        }
-                        when {
-                            liveOff -> openChannel(MotionService.STEP_CHANNEL_ID)
-                            blocked[MotionService.LIVE_UPDATE_CHANNEL_ID] == true ->
-                                openChannel(MotionService.LIVE_UPDATE_CHANNEL_ID)
-                            promotionOff -> NotificationChannels.openPromotion(ctx)
-                        }
-                    }
-                }
+                // Showing or hiding the notification is Android's call: open its channel settings
+                // when the choice differs from the current state.
+                if ((choice == 0) != notificationOff) openChannel(MotionService.STEP_CHANNEL_ID)
             },
             onDismiss = { choosingProgress = false },
         )
@@ -271,10 +219,7 @@ private fun <T> prefsState(flow: () -> Flow<T>, initial: () -> T): State<T> {
 }
 
 private fun blockedChannels(ctx: Context): Map<String, Boolean> =
-    listOf(
-        MotionService.STEP_CHANNEL_ID,
-        MotionService.LIVE_UPDATE_CHANNEL_ID,
-    ).associateWith { NotificationChannels.isBlocked(ctx, it) }
+    listOf(MotionService.STEP_CHANNEL_ID).associateWith { NotificationChannels.isBlocked(ctx, it) }
 
 private fun Float.toPercent(): Int = (this * 100).roundToInt()
 

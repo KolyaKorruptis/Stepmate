@@ -46,9 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 private fun calToDow(cal: Int): DayOfWeek = DayOfWeek.of((cal + 5) % 7 + 1)
 
@@ -156,9 +154,7 @@ internal fun HomeScreen(
     }
     val dayView = pickedDay != null || selection == Selection.Range(StepRange.TODAY)
     val s = summary
-    val dayHeaderFormat = remember { SimpleDateFormat(AppPreferences.dateFormatString, Locale.getDefault()) }
-    fun dayHeader(d: LocalDate): String =
-        dayHeaderFormat.format(Date(Util.dateStringToCalendarMillis(d.toString())))
+    fun dayHeader(d: LocalDate): String = dayTitle(Date(Util.dateStringToCalendarMillis(d.toString())))
     val ranges = StepRange.entries.filter { it in filters.ranges }.map<StepRange, Pair<Selection?, String>> {
         Selection.Range(it) to stringResource(it.label)
     } + (if (filters.years) years.map { Selection.Year(it) to it.toString() } else emptyList())

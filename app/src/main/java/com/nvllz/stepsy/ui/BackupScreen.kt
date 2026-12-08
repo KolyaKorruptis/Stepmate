@@ -315,8 +315,7 @@ fun BackupScreen(onBack: () -> Unit) {
     val nextBackupParts = remember(resumeTick, scheduleTick, frequency, locationSet) {
         val time = BackupScheduler.getNextBackupTime(ctx)
         if (frequency > 0 && locationSet && time > 0L) {
-            val formattedDate = SimpleDateFormat(AppPreferences.dateFormatString, Locale.getDefault())
-                .format(Date(time))
+            val formattedDate = dayTitle(Date(time))
             val formattedTime = android.text.format.DateFormat.getTimeFormat(ctx).format(time)
             formattedDate to formattedTime
         } else {

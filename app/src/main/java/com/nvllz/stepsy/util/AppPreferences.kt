@@ -29,7 +29,6 @@ object AppPreferences {
         val HEIGHT                               = stringPreferencesKey("height")
         val STEP_LENGTH                          = floatPreferencesKey("step_length")
         val UNIT_SYSTEM                          = stringPreferencesKey("unit_system")
-        val DATE_FORMAT                          = stringPreferencesKey("date_format")
         val FIRST_DAY_OF_WEEK                    = stringPreferencesKey("first_day_of_week")
         val APP_VERSION_CODE                     = intPreferencesKey("app_version_code")
         val VEHICLE_FILTER_ENABLED               = booleanPreferencesKey("vehicle_filter_enabled")
@@ -37,7 +36,6 @@ object AppPreferences {
         val BACKUP_FREQUENCY                     = stringPreferencesKey("backup_frequency")
         val BACKUP_RETENTION_COUNT               = intPreferencesKey("backup_retention")
         val DAILY_GOAL_TARGET                    = intPreferencesKey("daily_goal_target")
-        val LIVE_NOTIFICATION                    = booleanPreferencesKey("live_notification")
         val IS_PAUSED                            = booleanPreferencesKey("is_paused")
         val ONBOARDING_COMPLETED                 = booleanPreferencesKey("onboarding_completed")
         val SETUP_CARD_DISMISSED                 = stringSetPreferencesKey("setup_card_dismissed")
@@ -46,10 +44,10 @@ object AppPreferences {
     /** Every key StepMate reads. Anything else (e.g. from a Stepsy backup) is dropped. */
     val KNOWN_KEYS: Set<String> = with(PreferenceKeys) {
         listOf(
-            STEPS, DATE, THEME, HEIGHT, STEP_LENGTH, UNIT_SYSTEM, DATE_FORMAT, FIRST_DAY_OF_WEEK,
+            STEPS, DATE, THEME, HEIGHT, STEP_LENGTH, UNIT_SYSTEM, FIRST_DAY_OF_WEEK,
             APP_VERSION_CODE,
             VEHICLE_FILTER_ENABLED, BACKUP_LOCATION_URI, BACKUP_FREQUENCY, BACKUP_RETENTION_COUNT,
-            DAILY_GOAL_TARGET, LIVE_NOTIFICATION, IS_PAUSED, ONBOARDING_COMPLETED, SETUP_CARD_DISMISSED,
+            DAILY_GOAL_TARGET, IS_PAUSED, ONBOARDING_COMPLETED, SETUP_CARD_DISMISSED,
         ).map { it.name }.toSet()
     }
 
@@ -166,13 +164,6 @@ object AppPreferences {
             }
         }
 
-    fun dateFormatStringFlow(): Flow<String> =
-        dataStore.data.map { it[PreferenceKeys.DATE_FORMAT] ?: "yyyy-MM-dd" }
-
-    var dateFormatString: String
-        get() = runBlocking { dateFormatStringFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.DATE_FORMAT] = value } }
-
     fun firstDayOfWeekFlow(): Flow<Int> = dataStore.data.map {
         it[PreferenceKeys.FIRST_DAY_OF_WEEK]?.toIntOrNull() ?: Calendar.MONDAY
     }
@@ -215,14 +206,6 @@ object AppPreferences {
     var dailyGoalTarget: Int
         get() = runBlocking { dailyGoalTargetFlow().first() }
         set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.DAILY_GOAL_TARGET] = value } }
-
-    fun liveNotificationFlow(): Flow<Boolean> = dataStore.data.map {
-        it[PreferenceKeys.LIVE_NOTIFICATION] ?: false
-    }
-
-    var liveNotification: Boolean
-        get() = runBlocking { liveNotificationFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.LIVE_NOTIFICATION] = value } }
 
     fun vehicleFilterEnabledFlow(): Flow<Boolean> = dataStore.data.map {
         it[PreferenceKeys.VEHICLE_FILTER_ENABLED] ?: true

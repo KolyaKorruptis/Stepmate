@@ -74,7 +74,6 @@ internal class MainActivity : AppCompatActivity() {
     private data class DisplayPrefs(
         val firstDay: Int,
         val units: Util.UnitSystem,
-        val dateFormat: String,
         val height: Int,
         val stepLength: Float,
     )
@@ -82,7 +81,6 @@ internal class MainActivity : AppCompatActivity() {
     private fun readDisplayPrefs() = DisplayPrefs(
         AppPreferences.firstDayOfWeek,
         AppPreferences.unitSystem,
-        AppPreferences.dateFormatString,
         AppPreferences.height,
         AppPreferences.stepLength,
     )

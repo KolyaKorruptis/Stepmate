@@ -91,7 +91,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     val storedHeight by prefsState({ AppPreferences.heightFlow() }, { AppPreferences.height })
     val storedStepLength by prefsState({ AppPreferences.stepLengthFlow() }, { AppPreferences.stepLength })
     val storedUnitSystem by prefsState({ AppPreferences.unitSystemFlow() }, { AppPreferences.unitSystem })
-    val storedDateFormat by prefsState({ AppPreferences.dateFormatStringFlow() }, { AppPreferences.dateFormatString })
     val storedFirstDay by prefsState({ AppPreferences.firstDayOfWeekFlow() }, { AppPreferences.firstDayOfWeek })
     val storedVehicleFilter by prefsState({ AppPreferences.vehicleFilterEnabledFlow() }, { AppPreferences.vehicleFilterEnabled })
     val paused by prefsState({ AppPreferences.isPausedFlow() }, { AppPreferences.isPaused })
@@ -122,7 +121,6 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     val themeOptions = remember(ctx) { entriesZip(ctx, R.array.theme_entries, R.array.theme_values) }
     val unitSystemOptions = remember(ctx) { entriesZip(ctx, R.array.unit_system_entries, R.array.unit_system_values) }
-    val dateFormatOptions = remember(ctx) { entriesZip(ctx, R.array.date_format_options, R.array.date_format_values) }
     val weekdayOptions = remember(ctx) {
         entriesZip(ctx, R.array.weekdays, R.array.weekdays_values)
             .map { (value, label) -> value.toInt() to label }
@@ -259,15 +257,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                 SettingDivider()
 
                 SettingRow(
-                    title = stringResource(R.string.date_format),
-                    summary = storedDateFormat,
-                    icon = R.drawable.ic_dateformat,
-                    onClick = { activeDialog = SettingsDialogState.DateFormat },
-                )
-
-                SettingDivider()
-
-                SettingRow(
                     title = stringResource(R.string.first_day_of_the_week),
                     summary = firstDaySummary,
                     icon = R.drawable.ic_firstday,
@@ -386,21 +375,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                 scope.launch {
                     AppPreferences.dataStore.edit { prefs ->
                         prefs[AppPreferences.PreferenceKeys.UNIT_SYSTEM] = chosen
-                    }
-                }
-            },
-            onDismiss = { activeDialog = null },
-        )
-
-        SettingsDialogState.DateFormat -> ChoiceDialog(
-            title = stringResource(R.string.date_format),
-            options = dateFormatOptions,
-            selected = storedDateFormat,
-            onSelect = { chosen ->
-                activeDialog = null
-                scope.launch {
-                    AppPreferences.dataStore.edit { prefs ->
-                        prefs[AppPreferences.PreferenceKeys.DATE_FORMAT] = chosen
                     }
                 }
             },
@@ -635,7 +609,7 @@ private fun NumberField(
 
 private enum class SettingsDialogState {
     HeightMetric, HeightImperial, StepLength,
-    UnitSystem, DateFormat, FirstDayOfWeek,
+    UnitSystem, FirstDayOfWeek,
     MockData, ClearData,
 }
 

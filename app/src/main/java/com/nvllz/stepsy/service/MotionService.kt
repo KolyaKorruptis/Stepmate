@@ -33,7 +33,6 @@ import com.nvllz.stepsy.util.Database
 import com.nvllz.stepsy.util.Util
 import java.util.*
 import com.nvllz.stepsy.util.AppPreferences
-import com.nvllz.stepsy.util.NotificationChannels
 import com.nvllz.stepsy.util.TimedPauseManager
 import com.nvllz.stepsy.util.Util.distanceUnit
 import com.nvllz.stepsy.util.WidgetManager
@@ -50,7 +49,6 @@ internal class MotionService : Service() {
     private var mCachedVehicleFilter: Boolean = false
     private var mImportHold = false
     private var mSensorManager: SensorManager? = null
-    private var mCachedLive = false
 
     private val pauseChannelId = "com.nvllz.stepsy.PAUSE_CHANNEL_ID"
     private val pauseNotificationId = 3844
@@ -153,18 +151,8 @@ internal class MotionService : Service() {
         if (force || currentTime - lastPrefReadTime >= dataStoreWriteInterval) {
             mCachedVehicleFilter = AppPreferences.vehicleFilterEnabled
             lastPrefReadTime = currentTime
-
-            val liveWanted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && AppPreferences.liveNotification
-            if (liveWanted && force) createLiveUpdateNotificationChannel()
-            mCachedLive = liveWanted && livePromotable()
         }
     }
-
-    private fun livePromotable(): Boolean =
-        runCatching {
-            !NotificationChannels.isBlocked(this, STEP_CHANNEL_ID) &&
-                    !NotificationChannels.isBlocked(this, LIVE_UPDATE_CHANNEL_ID)
-        }.getOrDefault(false)
 
     private fun deltaFresh(value: Int): Int {
         if (mLastSteps == -1 || value < mLastSteps) {
@@ -277,16 +265,11 @@ internal class MotionService : Service() {
 ): NotificationCompat.Builder {
 
         val formattedSteps = Util.formatSteps(mTodaysSteps)
-        val promoted = mCachedLive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA
 
         val stepsPlural = resources.getQuantityString(R.plurals.steps_formatted, mTodaysSteps, formattedSteps)
-        val stepsWord = resources.getQuantityString(R.plurals.steps_word, mTodaysSteps)
 
         val notificationTitleRaw = formatString(this, R.string.notification_step_count_raw,
             stepsPlural, Util.stepsToDistance(mTodaysSteps), distanceUnit())
-
-        val liveDistanceText = String.format(Locale.getDefault(), "%.2f %s",
-            Util.stepsToDistance(mTodaysSteps), distanceUnit())
 
         val pausePendingIntent = PendingIntent.getService(
             this, 1,
@@ -300,7 +283,7 @@ internal class MotionService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val builder = NotificationCompat.Builder(this, if (promoted) LIVE_UPDATE_CHANNEL_ID else STEP_CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, STEP_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -308,32 +291,7 @@ internal class MotionService : Service() {
             .setAutoCancel(false)
             .setGroup("com.nvllz.stepsy.STEP_GROUP")
             .addAction(R.drawable.ic_notification, getString(R.string.action_pause), pausePendingIntent)
-            .apply {
-                if (promoted) {
-                    setContentTitle("$formattedSteps $stepsWord")
-                    setContentText(liveDistanceText)
-                } else setContentText(notificationTitleRaw)
-            }
-
-        if (promoted) {
-            builder.setOngoing(true)
-            runCatching {
-                builder.setRequestPromotedOngoing(true)
-                builder.setShortCriticalText(formattedSteps)
-                if (Build.MANUFACTURER.equals("samsung", ignoreCase = true)) {
-                    builder.addExtras(Bundle().apply {
-                        if (Build.VERSION.SDK_INT >= SAMSUNG_CARD_LANE_SDK) {
-                            putInt("android.ongoingActivityNoti.style", 1)
-                            putString("android.ongoingActivityNoti.primaryInfo", "$formattedSteps $stepsWord")
-                            putString("android.ongoingActivityNoti.secondaryInfo", liveDistanceText)
-                        } else {
-                            putBoolean("android.ongoingActivityNoti.automation", true)
-                            putString("android.ongoingActivityNoti.automationPackage", packageName)
-                        }
-                    })
-                }
-            }
-        }
+            .setContentText(notificationTitleRaw)
 
         return builder
     }
@@ -467,6 +425,8 @@ internal class MotionService : Service() {
             ?: throw IllegalStateException("Could not get notification service")
 
         createStepNotificationChannel()
+        // The live (status bar) notification is gone; drop its channel from older installs.
+        runCatching { mNotificationManager.deleteNotificationChannel("com.nvllz.stepsy.LIVE_UPDATE_CHANNEL_ID") }
         createPauseNotificationChannel()
 
         if (isCountingPaused) {
@@ -528,19 +488,6 @@ internal class MotionService : Service() {
             )
             stepNotificationChannel.description = getString(R.string.notification_description_steps_day)
             mNotificationManager.createNotificationChannel(stepNotificationChannel)
-        }
-    }
-
-    private fun createLiveUpdateNotificationChannel() {
-        if (mNotificationManager.getNotificationChannel(LIVE_UPDATE_CHANNEL_ID) == null) {
-            val liveUpdateNotificationChannel = NotificationChannel(
-                LIVE_UPDATE_CHANNEL_ID,
-                getString(R.string.notification_category_live_update),
-                NotificationManager.IMPORTANCE_LOW
-            )
-            liveUpdateNotificationChannel.description = getString(R.string.notification_description_live_update)
-            liveUpdateNotificationChannel.setShowBadge(false)
-            mNotificationManager.createNotificationChannel(liveUpdateNotificationChannel)
         }
     }
 
@@ -643,7 +590,5 @@ internal class MotionService : Service() {
         private const val PAUSE_ALARM_REQ = 4201
         private const val FOREGROUND_ID = 3843
         internal const val STEP_CHANNEL_ID = "com.nvllz.stepsy.STEP_CHANNEL_ID"
-        internal const val LIVE_UPDATE_CHANNEL_ID = "com.nvllz.stepsy.LIVE_UPDATE_CHANNEL_ID"
-        private const val SAMSUNG_CARD_LANE_SDK = 37
     }
 }

@@ -38,6 +38,18 @@ fun monthTitle(year: Int, month: Int): String {
         .replaceFirstChar { it.titlecase(locale) }
 }
 
+/** Formats [date] with the phone's own date style for the fields in [skeleton] (e.g. "MMMd"). */
+fun localDate(date: Date, skeleton: String): String {
+    val locale = Locale.getDefault()
+    return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(date)
+}
+
+/** A single day as the phone writes it, e.g. "Sat, 5 Dec"; the year only when it isn't this year. */
+fun dayTitle(date: Date): String {
+    val year = Calendar.getInstance().apply { time = date }.get(Calendar.YEAR)
+    return localDate(date, if (year == Calendar.getInstance().get(Calendar.YEAR)) "EEEMMMd" else "yMMMEd")
+}
+
 data class Summary(val header: String, val steps: Int, val avg: Int?, val goalDays: Int = 0)
 data class ChartData(val header: String, val range: String, val values: List<Int>, val labels: List<String>, val dates: List<LocalDate>, val past7: Boolean, val weekdayAverages: Boolean = false)
 
@@ -67,8 +79,6 @@ fun saveSelection(ctx: Context, s: Selection) = ctx.getSharedPreferences(PREFS, 
     putBoolean("is_month_selected", s is Selection.Month)
     putBoolean("is_year_selected", s is Selection.Year)
 }
-
-private fun dateFormat() = SimpleDateFormat(AppPreferences.dateFormatString, Locale.getDefault())
 
 data class FilterVisibility(val years: Boolean = true, val ranges: Set<StepRange> = StepRange.entries.toSet())
 
@@ -136,10 +146,9 @@ private fun selectionDateRange(sel: Selection, db: Database): Pair<String, Strin
 
 fun loadSummary(ctx: Context, sel: Selection, picked: LocalDate?, live: Int): Summary {
     val db = Database.getInstance(ctx)
-    val df = dateFormat()
     if (picked != null) {
         val s = db.getSumSteps(picked.toString(), picked.toString())
-        return Summary(df.format(Date(Util.dateStringToCalendarMillis(picked.toString()))), s, null)
+        return Summary(dayTitle(Date(Util.dateStringToCalendarMillis(picked.toString()))), s, null)
     }
     if (sel == Selection.Range(StepRange.TODAY))
         return Summary(ctx.getString(R.string.label_today), live, null)
@@ -149,7 +158,7 @@ fun loadSummary(ctx: Context, sel: Selection, picked: LocalDate?, live: Int): Su
         is Selection.Month -> monthTitle(sel.year, sel.month)
         is Selection.Year -> ctx.getString(R.string.header_year, sel.year)
         is Selection.Range -> if (sel.range == StepRange.ALL)
-            ctx.getString(R.string.since_date, df.format(Date(Util.dateStringToCalendarMillis(dates.first))))
+            ctx.getString(R.string.since_date, localDate(Date(Util.dateStringToCalendarMillis(dates.first)), "yMMMd"))
         else ctx.getString(sel.range.header)
     }
     val total = db.getSumSteps(dates.first, dates.second)
@@ -172,10 +181,9 @@ fun loadChart(ctx: Context, past7: Boolean, selected: LocalDate, live: Int): Cha
     val dates = days.map(Util::calendarToDateString)
     val byDate = Database.getInstance(ctx).getEntries(dates.first(), dates.last()).associate { it.date to it.steps }
     val today = Util.todayDateString()
-    val df = dateFormat()
     return ChartData(
         header = if (past7) ctx.getString(R.string.header_7d) else ctx.getString(R.string.week_display_format, start.get(Calendar.WEEK_OF_YEAR)),
-        range = ctx.getString(R.string.week_display_range, df.format(days.first().time), df.format(days.last().time)),
+        range = ctx.getString(R.string.week_display_range, localDate(days.first().time, "MMMd"), localDate(days.last().time, "MMMd")),
         values = dates.map { if (it == today) live else byDate[it] ?: 0 },
         labels = days.map { it.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()).orEmpty() },
         dates = dates.map(LocalDate::parse),
