@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import java.util.Calendar
 import com.nvllz.stepsy.BuildConfig
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +28,6 @@ object AppPreferences {
         val HEIGHT                               = stringPreferencesKey("height")
         val STEP_LENGTH                          = floatPreferencesKey("step_length")
         val UNIT_SYSTEM                          = stringPreferencesKey("unit_system")
-        val FIRST_DAY_OF_WEEK                    = stringPreferencesKey("first_day_of_week")
         val APP_VERSION_CODE                     = intPreferencesKey("app_version_code")
         val VEHICLE_FILTER_ENABLED               = booleanPreferencesKey("vehicle_filter_enabled")
         val BACKUP_LOCATION_URI                  = stringPreferencesKey("backup_location_uri")
@@ -44,7 +42,7 @@ object AppPreferences {
     /** Every key StepMate reads. Anything else (e.g. from a Stepsy backup) is dropped. */
     val KNOWN_KEYS: Set<String> = with(PreferenceKeys) {
         listOf(
-            STEPS, DATE, THEME, HEIGHT, STEP_LENGTH, UNIT_SYSTEM, FIRST_DAY_OF_WEEK,
+            STEPS, DATE, THEME, HEIGHT, STEP_LENGTH, UNIT_SYSTEM,
             APP_VERSION_CODE,
             VEHICLE_FILTER_ENABLED, BACKUP_LOCATION_URI, BACKUP_FREQUENCY, BACKUP_RETENTION_COUNT,
             DAILY_GOAL_TARGET, IS_PAUSED, ONBOARDING_COMPLETED, SETUP_CARD_DISMISSED,
@@ -163,14 +161,6 @@ object AppPreferences {
                 it[PreferenceKeys.UNIT_SYSTEM] = if (value == UnitSystem.IMPERIAL) "imperial" else "metric"
             }
         }
-
-    fun firstDayOfWeekFlow(): Flow<Int> = dataStore.data.map {
-        it[PreferenceKeys.FIRST_DAY_OF_WEEK]?.toIntOrNull() ?: Calendar.MONDAY
-    }
-
-    var firstDayOfWeek: Int
-        get() = runBlocking { firstDayOfWeekFlow().first() }
-        set(value) = runBlocking { dataStore.edit { it[PreferenceKeys.FIRST_DAY_OF_WEEK] = value.toString() } }
 
     fun backupLocationUriFlow(): Flow<String?> = dataStore.data.map { it[PreferenceKeys.BACKUP_LOCATION_URI] }
 

@@ -82,7 +82,6 @@
     <string name="pref_vehicle_filter_summary">Use offline Activity Recognition API to filter out steps detected in a car, bus, or on a bike. Requires Google Play Services.</string>
     <string name="vehicle_filter_unavailable">Activity Recognition is unavailable on this device</string>
     <string name="unit_system">Unit system</string>
-    <string name="first_day_of_the_week">First day of the week</string>
     <string name="theme">Theme</string>
     <string name="preference_system">System</string>
     <string name="theme_light">Light</string>

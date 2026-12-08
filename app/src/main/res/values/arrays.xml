@@ -16,16 +16,6 @@
     <!-- Date Format -->
 
     <!-- Weekdays -->
-    <string-array name="weekdays">
-        <item>Sunday</item>
-        <item>Monday</item>
-        <item>Saturday</item>
-    </string-array>
-    <string-array name="weekdays_values">
-        <item>"1"</item> <!-- SUNDAY -->
-        <item>"2"</item> <!-- MONDAY -->
-        <item>"7"</item> <!-- SATURDAY -->
-    </string-array>
 
     <!-- Unit System -->
     <string-array name="unit_system_entries">

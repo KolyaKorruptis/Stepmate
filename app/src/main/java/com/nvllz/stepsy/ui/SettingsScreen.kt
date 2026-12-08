@@ -91,7 +91,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     val storedHeight by prefsState({ AppPreferences.heightFlow() }, { AppPreferences.height })
     val storedStepLength by prefsState({ AppPreferences.stepLengthFlow() }, { AppPreferences.stepLength })
     val storedUnitSystem by prefsState({ AppPreferences.unitSystemFlow() }, { AppPreferences.unitSystem })
-    val storedFirstDay by prefsState({ AppPreferences.firstDayOfWeekFlow() }, { AppPreferences.firstDayOfWeek })
     val storedVehicleFilter by prefsState({ AppPreferences.vehicleFilterEnabledFlow() }, { AppPreferences.vehicleFilterEnabled })
     val paused by prefsState({ AppPreferences.isPausedFlow() }, { AppPreferences.isPaused })
 
@@ -113,18 +112,11 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     val unitValue = if (imperial) "imperial" else "metric"
     val unitSummary = labelFromEntries(ctx, R.array.unit_system_entries, R.array.unit_system_values, unitValue)
-    val firstDaySummary = labelFromEntries(
-        ctx, R.array.weekdays, R.array.weekdays_values, storedFirstDay.toString(),
-    )
     val themeSummary = labelFromEntries(ctx, R.array.theme_entries, R.array.theme_values, storedTheme)
     val aboutSummary = "${stringResource(R.string.about_version)} ${BuildConfig.VERSION_NAME} · GPL-3.0"
 
     val themeOptions = remember(ctx) { entriesZip(ctx, R.array.theme_entries, R.array.theme_values) }
     val unitSystemOptions = remember(ctx) { entriesZip(ctx, R.array.unit_system_entries, R.array.unit_system_values) }
-    val weekdayOptions = remember(ctx) {
-        entriesZip(ctx, R.array.weekdays, R.array.weekdays_values)
-            .map { (value, label) -> value.toInt() to label }
-    }
 
     var activeDialog by remember { mutableStateOf<SettingsDialogState?>(null) }
     val toast = LocalToast.current
@@ -253,15 +245,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                     icon = R.drawable.ic_unit,
                     onClick = { activeDialog = SettingsDialogState.UnitSystem },
                 )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.first_day_of_the_week),
-                    summary = firstDaySummary,
-                    icon = R.drawable.ic_firstday,
-                    onClick = { activeDialog = SettingsDialogState.FirstDayOfWeek },
-                )
             }
 
             SectionLabel(stringResource(R.string.header_data))
@@ -375,21 +358,6 @@ fun SettingsScreen(onBack: () -> Unit) {
                 scope.launch {
                     AppPreferences.dataStore.edit { prefs ->
                         prefs[AppPreferences.PreferenceKeys.UNIT_SYSTEM] = chosen
-                    }
-                }
-            },
-            onDismiss = { activeDialog = null },
-        )
-
-        SettingsDialogState.FirstDayOfWeek -> ChoiceDialog(
-            title = stringResource(R.string.first_day_of_the_week),
-            options = weekdayOptions,
-            selected = storedFirstDay,
-            onSelect = { chosen ->
-                activeDialog = null
-                scope.launch {
-                    AppPreferences.dataStore.edit { prefs ->
-                        prefs[AppPreferences.PreferenceKeys.FIRST_DAY_OF_WEEK] = chosen.toString()
                     }
                 }
             },
@@ -609,7 +577,7 @@ private fun NumberField(
 
 private enum class SettingsDialogState {
     HeightMetric, HeightImperial, StepLength,
-    UnitSystem, FirstDayOfWeek,
+    UnitSystem,
     MockData, ClearData,
 }
 

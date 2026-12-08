@@ -173,7 +173,7 @@ fun loadChart(ctx: Context, past7: Boolean, selected: LocalDate, live: Int): Cha
     val start = Util.calendar.apply {
         if (past7) add(Calendar.DAY_OF_YEAR, -6) else {
             timeInMillis = Util.dateStringToCalendarMillis(selected.toString())
-            firstDayOfWeek = AppPreferences.firstDayOfWeek
+            firstDayOfWeek = Util.firstDayOfWeek
             set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
         }
     }
@@ -203,7 +203,7 @@ fun loadWeekdayAverages(ctx: Context, sel: Selection): ChartData {
             sel.range == StepRange.THIRTY
         ) ctx.getString(R.string.daily_average_title) else ctx.getString(sel.range.header)
     }
-    val firstDow = AppPreferences.firstDayOfWeek
+    val firstDow = Util.firstDayOfWeek
     val sums = LongArray(7)
     val counts = IntArray(7)
     var dayCount = 0

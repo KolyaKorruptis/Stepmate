@@ -98,7 +98,6 @@ internal object DebugTools {
         AppPreferences.PreferenceKeys.HEIGHT,
         AppPreferences.PreferenceKeys.STEP_LENGTH,
         AppPreferences.PreferenceKeys.UNIT_SYSTEM,
-        AppPreferences.PreferenceKeys.FIRST_DAY_OF_WEEK,
         AppPreferences.PreferenceKeys.VEHICLE_FILTER_ENABLED,
         AppPreferences.PreferenceKeys.BACKUP_LOCATION_URI,
         AppPreferences.PreferenceKeys.BACKUP_FREQUENCY,

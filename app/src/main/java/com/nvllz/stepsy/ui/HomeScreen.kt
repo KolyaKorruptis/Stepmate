@@ -339,7 +339,7 @@ internal fun HomeScreen(
                 Panel(Modifier.padding(top = 16.dp)) {
                     MonthCalendar(
                         selected = selectedDate, minDate = minDate, maxDate = today,
-                        firstDay = calToDow(AppPreferences.firstDayOfWeek), daySteps = calendarSteps, goal = goal,
+                        firstDay = calToDow(Util.firstDayOfWeek), daySteps = calendarSteps, goal = goal,
                         onSelect = {
                             selectedDate = it
                             pickedDay = it

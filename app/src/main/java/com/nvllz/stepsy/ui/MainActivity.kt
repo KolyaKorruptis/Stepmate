@@ -79,7 +79,7 @@ internal class MainActivity : AppCompatActivity() {
     )
 
     private fun readDisplayPrefs() = DisplayPrefs(
-        AppPreferences.firstDayOfWeek,
+        Util.firstDayOfWeek,
         AppPreferences.unitSystem,
         AppPreferences.height,
         AppPreferences.stepLength,
@@ -90,7 +90,6 @@ internal class MainActivity : AppCompatActivity() {
         val ctx = LocalContext.current
         val lastDate = remember { Util.todayDateString() }
         val launchTheme = remember { AppPreferences.theme }
-        val launchFirstDay = remember { AppPreferences.firstDayOfWeek }
         var canTrack by remember { mutableStateOf(ctx.canTrackSteps()) }
         var onboarding by remember { mutableStateOf(!AppPreferences.onboardingCompleted) }
         var snapshotTick by remember { mutableIntStateOf(0) }

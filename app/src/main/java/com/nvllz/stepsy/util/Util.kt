@@ -35,11 +35,31 @@ object Util {
         if (!::appContext.isInitialized) appContext = context.applicationContext
     }
 
+    /**
+     * The phone's first day of the week (Calendar.SUNDAY..SATURDAY): Android's own
+     * "First day of week" regional preference if set, otherwise the region's default.
+     */
+    val firstDayOfWeek: Int
+        get() {
+            val locale = Locale.getDefault()
+            val chosen = when (locale.getUnicodeLocaleType("fw")) {
+                "sun" -> Calendar.SUNDAY
+                "mon" -> Calendar.MONDAY
+                "tue" -> Calendar.TUESDAY
+                "wed" -> Calendar.WEDNESDAY
+                "thu" -> Calendar.THURSDAY
+                "fri" -> Calendar.FRIDAY
+                "sat" -> Calendar.SATURDAY
+                else -> null
+            }
+            return chosen ?: Calendar.getInstance(locale).firstDayOfWeek
+        }
+
     internal val calendar: Calendar
         get() {
             val dt = LocalDate.now()
             val calendar = Calendar.getInstance()
-            calendar.firstDayOfWeek = AppPreferences.firstDayOfWeek
+            calendar.firstDayOfWeek = firstDayOfWeek
             calendar.set(Calendar.YEAR, dt.year)
             calendar.set(Calendar.MONTH, dt.monthValue - 1)
             calendar.set(Calendar.DAY_OF_MONTH, dt.dayOfMonth)
