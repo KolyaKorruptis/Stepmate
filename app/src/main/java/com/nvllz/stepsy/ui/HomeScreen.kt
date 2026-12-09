@@ -120,7 +120,7 @@ internal fun HomeScreen(
         selection != Selection.Range(StepRange.SEVEN) &&
         selection != Selection.Range(StepRange.WEEK)
     var weekdayChart by remember { mutableStateOf(loadWeekdayChart(ctx)) }
-    // Swiping pages the chart alone through earlier periods; anything else brings it back.
+    // Swiping pages the chart alone through other periods, up to the one with today; anything else brings it back.
     var chartOffset by remember(selection, pickedDay, weekdayChart) { mutableIntStateOf(0) }
     var chartSlide by remember(selection, pickedDay, weekdayChart) { mutableIntStateOf(0) }
     val chartBase = rememberRefreshed(pickedDay, selectedDate, selection, version, weekdayChart, chartOffset) {
@@ -303,7 +303,7 @@ internal fun HomeScreen(
                     if (chart.weekdayAverages || !chart.past7 || effDay == null) {
                         chartLabelShown = when {
                             chart.range.isEmpty() -> chart.header
-                            chart.kind != ChartKind.DAYS || effDay != null || chart.shift > 0 -> "${chart.header} · ${chart.range}"
+                            chart.kind != ChartKind.DAYS || effDay != null || chart.shift != 0 -> "${chart.header} · ${chart.range}"
                             else -> chart.header
                         }
                     }
@@ -334,7 +334,7 @@ internal fun HomeScreen(
                         }
                     }
                     val canBack by rememberUpdatedState(chart.from?.let { it > minDate } ?: false)
-                    val canForward by rememberUpdatedState(chartOffset > 0)
+                    val canForward by rememberUpdatedState(chart.until?.let { it < today } ?: false)
                     val swipeDistance = with(LocalDensity.current) { 48.dp.toPx() }
                     AnimatedContent(
                         targetState = chart,

@@ -66,6 +66,8 @@ data class ChartData(
     val targets: List<Selection?> = emptyList(),
     /** First day of the period shown; null when the chart can't page back (all time). */
     val from: LocalDate? = dates.firstOrNull(),
+    /** Last day of the period shown; null when the chart can't page (all time). */
+    val until: LocalDate? = dates.lastOrNull(),
     /** How many periods back from the selection this chart is. */
     val shift: Int = 0,
 )
@@ -268,6 +270,7 @@ fun loadWeekdayAverages(ctx: Context, sel: Selection, shift: Int = 0): ChartData
         past7 = false,
         weekdayAverages = true,
         from = period.first.takeIf { pagesBack(sel) },
+        until = period.second.takeIf { pagesBack(sel) },
     )
 }
 
@@ -310,7 +313,7 @@ fun loadOverTime(ctx: Context, sel: Selection, shift: Int = 0): ChartData {
                 labels = starts.indices.map {
                     if (starts[it] == ends[it]) "${starts[it].dayOfMonth}" else "${starts[it].dayOfMonth}–${ends[it].dayOfMonth}"
                 },
-                dates = starts, past7 = false, kind = ChartKind.WEEKS,
+                dates = starts, past7 = false, kind = ChartKind.WEEKS, until = to,
             )
         }
         ChartKind.MONTHS -> {
@@ -319,7 +322,7 @@ fun loadOverTime(ctx: Context, sel: Selection, shift: Int = 0): ChartData {
                 header = average, range = from.year.toString(),
                 values = months.map { average(it.atDay(1), it.atEndOfMonth()) },
                 labels = months.map { date(it.atDay(1), "MMM") },
-                dates = months.map { it.atDay(1) }, past7 = false, kind = ChartKind.MONTHS,
+                dates = months.map { it.atDay(1) }, past7 = false, kind = ChartKind.MONTHS, until = to,
                 targets = months.map { m -> Selection.Month(m.year, m.monthValue).takeIf { !m.atDay(1).isAfter(today) } },
             )
         }
@@ -331,7 +334,7 @@ fun loadOverTime(ctx: Context, sel: Selection, shift: Int = 0): ChartData {
                 values = years.map { average(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31)) },
                 labels = years.map { it.toString() },
                 dates = years.map { LocalDate.of(it, 1, 1) }, past7 = false, kind = ChartKind.YEARS,
-                targets = years.map { Selection.Year(it) }, from = null,
+                targets = years.map { Selection.Year(it) }, from = null, until = null,
             )
         }
     }
