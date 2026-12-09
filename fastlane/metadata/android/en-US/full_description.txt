@@ -1,9 +1,10 @@
 <p><b>Stepmate</b> is a simple, private step counter. It counts with your phone's low-power step sensor, works completely offline and has no internet permission, so your steps never leave your phone.</p>
 <ul>
-<li>Today, this week, this month, the last 7 or 30 days, or a whole year, as a bar chart and a calendar</li>
-<li>A daily goal: each day is coloured by how close it came</li>
+<li>A day, a week, a month, a year or all time, as a bar chart and a calendar; swipe the chart to earlier periods</li>
+<li>Months, years and all time over time (daily averages per week, month or year) or by weekday</li>
+<li>A daily goal: a ring around the step count fills up as you walk, and each day is coloured by how close it came</li>
 <li>An optional notification with today's step count</li>
-<li>Home screen widgets for today's steps and progress towards your goal</li>
+<li>Home screen widgets for today's steps and the goal ring</li>
 <li>A Quick Settings tile to pause and resume counting</li>
 <li>Automatic daily or weekly backups, backups on demand and CSV export; imports Stepmate and Stepsy backups and CSV files</li>
 <li>Optional filtering of steps detected while cycling or riding in a car or bus (needs Google Play Services, works offline)</li>

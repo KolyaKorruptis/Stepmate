@@ -18,10 +18,11 @@ Stepmate brings together two step counters, and its name says so: the simplicity
 
 - **Offline**: Stepmate has no internet permission. Your steps never leave your phone.
 - **Easy on battery**: counts with the phone's low-power step sensor.
-- **Your history at a glance**: today, this week, this month, the last 7 or 30 days, or a whole year, as a bar chart and a calendar.
-- **Daily goal**: each day is coloured by how close it came to your goal, from red to orange, yellow, green and blue.
+- **Your history at a glance**: a day, a week, a month, a year or all time, as a bar chart and a calendar. Switching between them keeps the date you're looking at, and you can swipe the chart to earlier periods.
+- **Over time or by weekday**: a month shows its weeks, a year its months and all time its years, each as a daily average. Or see which weekdays you walk most.
+- **Daily goal**: a ring around the step count fills up as you walk, and each day is coloured by how close it came to your goal: red, orange and yellow below it, green when you reach it, then turquoise, blue, purple and magenta up to three times your goal.
 - **Notification** with today's step count, if you want one.
-- **Widgets**: today's step count, or a ring showing progress towards your goal.
+- **Widgets**: today's step count, or the goal ring.
 - **Quick Settings tile** to pause and resume counting.
 - **Backups**: automatic daily or weekly backups to a folder of your choice, backups on demand, and CSV export. Stepmate can import its own backups, Stepsy backups and CSV files.
 - **Fits your phone**: Material You colours, light and dark theme, and dates and the first day of the week as set on your phone.
@@ -29,9 +30,9 @@ Stepmate brings together two step counters, and its name says so: the simplicity
 ## Screenshots
 
 <div align="center">
-  <img src="images/1.png" width="31%" alt="The last 7 days: total steps, a bar chart and the calendar" />
-  <img src="images/2.png" width="31%" alt="This week" />
-  <img src="images/3.png" width="31%" alt="This month with daily averages" />
+  <img src="images/1.png" width="31%" alt="A day: the step count inside the goal ring, the week's bars and the calendar" />
+  <img src="images/2.png" width="31%" alt="A month: the daily average of each week" />
+  <img src="images/3.png" width="31%" alt="A year: the daily average of each month" />
 </div>
 <div align="center">
   <img src="images/4.png" width="31%" alt="Daily goal" />

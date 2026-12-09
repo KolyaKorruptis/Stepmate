@@ -1,0 +1,7 @@
+- A goal ring around today's step count, also as a widget
+- More step colours: turquoise, blue, purple and magenta above your goal
+- Chart bars show the colour scale up to their height
+- Months, years and all time show bars over time, or by weekday
+- Swipe the chart to earlier periods
+- Ranges are now Day, Week, Month, Year and All time, and switching keeps the date you're looking at
+- Edits to today now show when step counting is off
