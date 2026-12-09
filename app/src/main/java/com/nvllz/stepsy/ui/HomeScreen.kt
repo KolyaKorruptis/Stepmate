@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Date
 
 private fun calToDow(cal: Int): DayOfWeek = DayOfWeek.of((cal + 5) % 7 + 1)
@@ -200,6 +201,14 @@ internal fun HomeScreen(
         }
     }
 
+    // A month opened from the calendar or a bar; the current one is simply the Month range.
+    fun openMonth(y: Int, m: Int) {
+        val current = YearMonth.from(today) == YearMonth.of(y, m) && StepRange.MONTH in filters.ranges
+        selection = if (current) Selection.Range(StepRange.MONTH) else Selection.Month(y, m)
+        pickedDay = null
+        selectedDate = if (current) today else LocalDate.of(y, m, 1)
+    }
+
     fun selectFilter(sel: Selection) {
         selection = sel
         pickedDay = null
@@ -212,7 +221,12 @@ internal fun HomeScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             TopBar(onOpen = onOpen) {
                 PillSelector(
-                    options = ranges, selected = if (pickedDay == null) selection else null,
+                    // Any month shows as the Month range; tapping that pill again returns to the current month.
+                    options = ranges, selected = when {
+                        pickedDay != null -> null
+                        selection is Selection.Month -> Selection.Range(StepRange.MONTH)
+                        else -> selection
+                    },
                     onLongClick = { showFilterPicker = true },
                     onSelect = { sel -> if (sel != null) selectFilter(sel) },
                     chipPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
@@ -370,9 +384,7 @@ internal fun HomeScreen(
                             val target = c.targets.getOrNull(i)
                             when {
                                 target is Selection.Month -> {
-                                    selection = target
-                                    pickedDay = null
-                                    selectedDate = LocalDate.of(target.year, target.month, 1)
+                                    openMonth(target.year, target.month)
                                     scrollToTop(fast = true)
                                 }
                                 target is Selection.Year -> {
@@ -402,9 +414,7 @@ internal fun HomeScreen(
                             pickedDay = it
                         },
                         onMonthClick = { y, m ->
-                            selection = Selection.Month(y, m)
-                            pickedDay = null
-                            selectedDate = LocalDate.of(y, m, 1)
+                            openMonth(y, m)
                             scrollToTop()
                         },
                     )
