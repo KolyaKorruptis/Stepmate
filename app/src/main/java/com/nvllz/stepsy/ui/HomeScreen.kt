@@ -117,16 +117,20 @@ internal fun HomeScreen(
     val chartBase = rememberRefreshed(selection, version, weekdayChart) { loadChartPage(0) }
     val chart = remember(chartBase, steps) { withLiveToday(chartBase) }
     val minDate = remember { firstEntryDate(ctx) }
-    // Swiping pages the chart alone through other periods, like the calendar; a new selection starts over,
-    // while switching between bars over time and weekdays keeps the period in view.
-    var chartShift by remember(selection) { mutableIntStateOf(0) }
+    // The chart pages like the calendar. Where a swipe settles becomes the shown period: the anchor moves
+    // by as many periods (never past today), so the hero and the calendar follow the chart.
     val chartPager = remember(chartBase.kind, chartBase.from, chartBase.until, range, minDate) {
         val (back, forward) = chartPaging(range, chartBase.from, chartBase.until, minDate, today)
-        val start = (back - chartShift).coerceIn(0, back + forward)
-        ChartPager(back, PagerState(currentPage = start) { back + forward + 1 }, chartBase.kind)
+        ChartPager(back, PagerState(currentPage = back) { back + forward + 1 }, chartBase.kind, selection)
     }
     LaunchedEffect(chartPager) {
-        snapshotFlow { chartPager.state.settledPage }.collect { chartShift = chartPager.back - it }
+        snapshotFlow { chartPager.state.settledPage }.collect { page ->
+            val off = chartPager.back - page
+            if (off == 0) return@collect
+            val base = chartPager.selection
+            val moved = Selection(base.range, minOf(shiftAnchor(base.range, base.anchor, off), today))
+            if (moved != selection) selection = moved
+        }
     }
     val calendarSteps = remember(dayTotals, steps) { dayTotals + (today to steps) }
 
@@ -350,7 +354,10 @@ internal fun HomeScreen(
                     MonthCalendar(
                         selected = anchor, minDate = minDate, maxDate = today, jumpKey = jumpKey.intValue,
                         firstDay = calToDow(Util.firstDayOfWeek), daySteps = calendarSteps, goal = goal,
-                        onSelect = { open(Selection(StepRange.DAY, it)) },
+                        onSelect = {
+                            open(Selection(StepRange.DAY, it))
+                            scrollToTop()
+                        },
                         onMonthClick = { y, m ->
                             open(Selection(StepRange.MONTH, minOf(YearMonth.of(y, m).atEndOfMonth(), today)))
                             scrollToTop()
@@ -366,7 +373,7 @@ internal fun HomeScreen(
         val dialogDate = if (anchor == today) {
             stringResource(R.string.label_today)
         } else {
-            anchor.toString()
+            dayTitle(Date(Util.dateStringToCalendarMillis(anchor.toString())))
         }
         NumberInputDialog(
             stringResource(R.string.edit_step_count_for_date, stringResource(R.string.edit_step_count), dialogDate),
@@ -503,8 +510,8 @@ private fun TopBar(
 
 private val RingSize = 200.dp
 
-/** The chart's pages: [back] periods before the selection's one (page [back]) and the rest up to today's. */
-private class ChartPager(val back: Int, val state: PagerState, val kind: ChartKind) {
+/** The chart's pages: [back] periods before [selection]'s one (page [back]) and the rest up to today's. */
+private class ChartPager(val back: Int, val state: PagerState, val kind: ChartKind, val selection: Selection) {
     /** The charts the pages have loaded, by periods back, for the title. */
     val pages = mutableStateMapOf<Int, ChartData>()
 }
