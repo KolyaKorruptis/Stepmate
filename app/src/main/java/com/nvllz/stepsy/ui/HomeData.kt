@@ -216,24 +216,21 @@ fun loadSummary(ctx: Context, sel: Selection, live: Int): Summary {
 }
 
 /**
- * The chart for [sel] moved [shift] periods back: seven daily bars for Day, Week and 7 days (Day shows
- * the past seven days while it's on today, else the calendar week), over time or weekday averages otherwise.
+ * The chart for [sel] moved [shift] periods back: the calendar week's daily bars for Day and Week,
+ * bars over time or weekday averages for the longer ranges.
  */
 fun loadChartFor(ctx: Context, sel: Selection, shift: Int, weekdays: Boolean): ChartData {
     val anchor = shiftAnchor(sel.range, sel.anchor, shift)
     val shifted = Selection(sel.range, anchor)
-    val today = Util.logicalToday()
     return when {
         isLongRange(sel.range) && weekdays -> loadWeekdayAverages(ctx, shifted)
         isLongRange(sel.range) -> loadOverTime(ctx, shifted)
-        sel.range == StepRange.DAY && sel.anchor == today ->
-            loadSevenDays(ctx, anchor.minusDays(6), rolling = true)
-        else -> loadSevenDays(ctx, weekStart(anchor), rolling = false)
+        else -> loadWeek(ctx, weekStart(anchor))
     }.copy(shift = shift)
 }
 
-/** Seven daily bars from [start]: a calendar week, or ([rolling]) the seven days up to its last. */
-private fun loadSevenDays(ctx: Context, start: LocalDate, rolling: Boolean): ChartData {
+/** The daily bars of the calendar week starting on [start]. */
+private fun loadWeek(ctx: Context, start: LocalDate): ChartData {
     val dates = (0L until 7L).map { start.plusDays(it) }
     val byDate = Database.getInstance(ctx).getEntries(dates.first().toString(), dates.last().toString())
         .associate { it.date to it.steps }
@@ -242,11 +239,7 @@ private fun loadSevenDays(ctx: Context, start: LocalDate, rolling: Boolean): Cha
     val week = Util.calendar.apply { timeInMillis = Util.dateStringToCalendarMillis(start.toString()); firstDayOfWeek = Util.firstDayOfWeek }
         .get(Calendar.WEEK_OF_YEAR)
     return ChartData(
-        title = when {
-            rolling && dates.last() == today -> ctx.getString(R.string.header_7d)
-            rolling -> span
-            else -> ctx.getString(R.string.week_display_format, week) + " · " + span
-        },
+        title = ctx.getString(R.string.week_display_format, week) + " · " + span,
         values = dates.map { byDate[it.toString()] ?: 0 },
         labels = dates.map { day(it, "EEE") },
         dates = dates,
@@ -342,20 +335,17 @@ fun loadOverTime(ctx: Context, sel: Selection): ChartData {
 
 /**
  * How many periods the chart showing [from]–[until] can page back (while they still reach past [minDate])
- * and forward (up to today; Day's past seven days stop before they'd run past it). All time doesn't page.
+ * and forward (up to the one with today). All time doesn't page.
  */
 fun chartPaging(range: StepRange, from: LocalDate?, until: LocalDate?, minDate: LocalDate, today: LocalDate): Pair<Int, Int> {
     if (from == null || until == null || range == StepRange.ALL) return 0 to 0
     fun back(days: Int) = ChronoUnit.DAYS.between(minDate, from).let { if (it <= 0) 0 else ((it + days - 1) / days).toInt() }
-    fun forward(days: Int, rolling: Boolean) = ChronoUnit.DAYS.between(until, today).let {
-        if (it <= 0) 0 else if (rolling) (it / days).toInt() else ((it + days - 1) / days).toInt()
-    }
+    fun forward(days: Int) = ChronoUnit.DAYS.between(until, today).let { if (it <= 0) 0 else ((it + days - 1) / days).toInt() }
     fun months(a: LocalDate, b: LocalDate) =
         ChronoUnit.MONTHS.between(YearMonth.from(a), YearMonth.from(b)).toInt().coerceAtLeast(0)
-    val rolling = range == StepRange.DAY && until == today
     return when (range) {
         StepRange.YEAR -> (from.year - minDate.year).coerceAtLeast(0) to (today.year - until.year).coerceAtLeast(0)
         StepRange.MONTH -> months(minDate, from) to months(until, today)
-        else -> back(7) to forward(7, rolling)
+        else -> back(7) to forward(7)
     }
 }
