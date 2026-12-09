@@ -116,15 +116,17 @@ internal fun HomeScreen(
         selection != Selection.Range(StepRange.TODAY) &&
         selection != Selection.Range(StepRange.SEVEN) &&
         selection != Selection.Range(StepRange.WEEK)
-    val chartBase = rememberRefreshed(pickedDay, selectedDate, selection, version) {
+    var weekdayChart by remember { mutableStateOf(loadWeekdayChart(ctx)) }
+    val chartBase = rememberRefreshed(pickedDay, selectedDate, selection, version, weekdayChart) {
         when {
-            dailyAvgMode -> loadWeekdayAverages(ctx, selection)
+            dailyAvgMode && weekdayChart -> loadWeekdayAverages(ctx, selection)
+            dailyAvgMode -> loadOverTime(ctx, selection)
             pickedDay == null && selection == Selection.Range(StepRange.WEEK) -> loadChart(ctx, false, today, 0)
             else -> loadChart(ctx, effDay == null, selectedDate, 0)
         }
     }
     val chart = remember(chartBase, steps) {
-        val i = chartBase.dates.indexOf(today)
+        val i = if (chartBase.kind == ChartKind.DAYS) chartBase.dates.indexOf(today) else -1
         if (i < 0) chartBase
         else chartBase.copy(values = chartBase.values.toMutableList().also { it[i] = steps })
     }
@@ -289,11 +291,12 @@ internal fun HomeScreen(
                     }
                 }
 
-                Panel(Modifier.height(260.dp)) {
+                val panelHeight by animateDpAsState(if (dailyAvgMode) 292.dp else 260.dp, label = "chartPanel")
+                Panel(Modifier.height(panelHeight)) {
                     var chartLabelShown by remember { mutableStateOf("") }
                     if (chart.weekdayAverages || !chart.past7 || effDay == null) {
                         chartLabelShown = when {
-                            chart.weekdayAverages || effDay != null -> "${chart.header} · ${chart.range}"
+                            chart.kind != ChartKind.DAYS || effDay != null -> "${chart.header} · ${chart.range}"
                             else -> chart.header
                         }
                     }
@@ -302,7 +305,29 @@ internal fun HomeScreen(
                         style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
                     )
-                    StepsBarChart(
+                    // Long ranges: bars over time (weeks, months, years or days) or the weekday averages.
+                    AnimatedVisibility(dailyAvgMode, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                        var unitShown by remember { mutableStateOf(ChartKind.WEEKS) }
+                        if (dailyAvgMode) unitShown = overTimeKind(selection)
+                        Box(Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
+                            PillSelector(
+                                options = listOf(
+                                    false to stringResource(when (unitShown) {
+                                        ChartKind.DAYS -> R.string.chart_by_days
+                                        ChartKind.WEEKS -> R.string.chart_by_weeks
+                                        ChartKind.MONTHS -> R.string.chart_by_months
+                                        else -> R.string.chart_by_years
+                                    }),
+                                    true to stringResource(R.string.chart_by_weekdays),
+                                ),
+                                selected = weekdayChart,
+                                onSelect = { weekdayChart = it; saveWeekdayChart(ctx, it) },
+                                chipPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
+                    // A different number or kind of bars starts a fresh chart instead of morphing the old bars.
+                    key(chart.kind, chart.values.size) { StepsBarChart(
                         values = chart.values, labels = chart.labels,
                         goal = if (goal > 0) goal else 0,
                         selectedIndex = pickedDay?.let { chart.dates.indexOf(it) }?.takeIf { it >= 0 },
@@ -310,15 +335,30 @@ internal fun HomeScreen(
                         revealInstant = chartRevealed,
                         onReveal = { chartRevealed = true },
                         onBarClick = { i ->
-                            chart.dates.getOrNull(i)?.let { d ->
-                                if (!d.isAfter(today)) {
-                                    selectedDate = d; pickedDay = d
+                            val target = chart.targets.getOrNull(i)
+                            when {
+                                target is Selection.Month -> {
+                                    selection = target
+                                    pickedDay = null
+                                    selectedDate = LocalDate.of(target.year, target.month, 1)
                                     scrollToTop(fast = true)
+                                }
+                                target is Selection.Year -> {
+                                    selection = target
+                                    pickedDay = null
+                                    selectedDate = if (target.year == today.year) today else LocalDate.of(target.year, 12, 31)
+                                    scrollToTop(fast = true)
+                                }
+                                else -> chart.dates.getOrNull(i)?.let { d ->
+                                    if (!d.isAfter(today)) {
+                                        selectedDate = d; pickedDay = d
+                                        scrollToTop(fast = true)
+                                    }
                                 }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().weight(1f),
-                    )
+                    ) }
                 }
 
                 Panel(Modifier.padding(top = 16.dp)) {

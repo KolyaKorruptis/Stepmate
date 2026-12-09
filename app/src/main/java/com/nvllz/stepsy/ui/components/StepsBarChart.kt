@@ -29,7 +29,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.nvllz.stepsy.util.Util
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 
 @Composable
 fun StepsBarChart(
@@ -75,15 +74,8 @@ fun StepsBarChart(
         val barW = slot * 0.62f
         val widestLabel = (labels.maxOfOrNull { measurer.measure(it, label).size.width } ?: 0).toFloat()
         val labelStride = ceil((widestLabel + 4.dp.toPx()) / slot).toInt().coerceAtLeast(1)
-        val labelMask = BooleanArray(n)
-        if (n == 1) {
-            labelMask[0] = true
-        } else if (n > 1) {
-            val intervals = ((n - 1) / labelStride).coerceAtLeast(1)
-            for (k in 0..intervals) {
-                labelMask[(k * (n - 1).toFloat() / intervals).roundToInt()] = true
-            }
-        }
+        // Evenly spaced labels, counted back from the latest bar so it always has one.
+        val labelMask = BooleanArray(n) { (n - 1 - it) % labelStride == 0 }
         val maxIdx = values.indices.maxByOrNull { values[it] } ?: -1
         val wideValues = showValues && maxIdx >= 0 &&
             measurer.measure(valueLabel(values[maxIdx]), small).size.width <= slot - 6.dp.toPx()

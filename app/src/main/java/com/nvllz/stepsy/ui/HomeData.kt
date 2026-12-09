@@ -9,6 +9,7 @@ import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.Database
 import com.nvllz.stepsy.util.Util
 import java.text.SimpleDateFormat
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Calendar
@@ -51,7 +52,38 @@ fun dayTitle(date: Date): String {
 }
 
 data class Summary(val header: String, val steps: Int, val avg: Int?, val goalDays: Int = 0)
-data class ChartData(val header: String, val range: String, val values: List<Int>, val labels: List<String>, val dates: List<LocalDate>, val past7: Boolean, val weekdayAverages: Boolean = false)
+/** What one bar of the chart stands for. */
+enum class ChartKind { DAYS, WEEKS, MONTHS, YEARS, WEEKDAYS }
+
+/**
+ * Bars for the chart. [dates] holds each bar's day (for weeks: its first day within the period);
+ * [targets] the period a month or year bar opens when tapped.
+ */
+data class ChartData(
+    val header: String, val range: String, val values: List<Int>, val labels: List<String>,
+    val dates: List<LocalDate>, val past7: Boolean, val weekdayAverages: Boolean = false,
+    val kind: ChartKind = if (weekdayAverages) ChartKind.WEEKDAYS else ChartKind.DAYS,
+    val targets: List<Selection?> = emptyList(),
+)
+
+/** The kind of bars [loadOverTime] uses for a long range. */
+fun overTimeKind(sel: Selection): ChartKind = when (sel) {
+    is Selection.Month -> ChartKind.WEEKS
+    is Selection.Year -> ChartKind.MONTHS
+    is Selection.Range -> when (sel.range) {
+        StepRange.MONTH -> ChartKind.WEEKS
+        StepRange.THIRTY -> ChartKind.DAYS
+        else -> ChartKind.YEARS
+    }
+}
+
+private const val KEY_WEEKDAY_CHART = "chart_weekdays"
+
+fun loadWeekdayChart(ctx: Context) =
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_WEEKDAY_CHART, false)
+
+fun saveWeekdayChart(ctx: Context, on: Boolean) =
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_WEEKDAY_CHART, on) }
 
 private const val PREFS = "RangePrefs"
 private const val KEY_RANGE = "selected_range"
@@ -235,4 +267,69 @@ fun loadWeekdayAverages(ctx: Context, sel: Selection): ChartData {
         past7 = false,
         weekdayAverages = true,
     )
+}
+
+/**
+ * A long range over time: the weeks of a month, the months of a year, the years of all time
+ * (each bar the daily average of the days recorded in it), or the single days of the past 30 days.
+ */
+fun loadOverTime(ctx: Context, sel: Selection): ChartData {
+    val db = Database.getInstance(ctx)
+    val (from, to) = selectionDateRange(sel, db).let { LocalDate.parse(it.first) to LocalDate.parse(it.second) }
+    val today = Util.logicalToday()
+    val byDate = db.getEntries(from.toString(), to.toString())
+        .mapNotNull { e -> runCatching { LocalDate.parse(e.date) }.getOrNull()?.let { it to e.steps } }.toMap()
+    fun average(start: LocalDate, end: LocalDate): Int {
+        val days = byDate.filterKeys { !it.isBefore(start) && !it.isAfter(end) }.values
+        return if (days.isEmpty()) 0 else days.average().toInt()
+    }
+    fun date(d: LocalDate, skeleton: String) = localDate(Date(Util.dateStringToCalendarMillis(d.toString())), skeleton)
+    val average = ctx.getString(R.string.daily_average_title)
+
+    return when (overTimeKind(sel)) {
+        ChartKind.DAYS -> {
+            val days = generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.toList()
+            ChartData(
+                header = ctx.getString(R.string.header_30d),
+                range = ctx.getString(R.string.week_display_range, date(from, "MMMd"), date(to, "MMMd")),
+                values = days.map { byDate[it] ?: 0 }, labels = days.map { it.dayOfMonth.toString() },
+                dates = days, past7 = false, kind = ChartKind.DAYS,
+            )
+        }
+        ChartKind.WEEKS -> {
+            val firstDow = DayOfWeek.of((Util.firstDayOfWeek + 5) % 7 + 1)
+            val starts = generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }
+                .filter { it == from || it.dayOfWeek == firstDow }.toList()
+            val ends = starts.drop(1).map { it.minusDays(1) } + to
+            ChartData(
+                header = average, range = monthTitle(from.year, from.monthValue),
+                values = starts.indices.map { average(starts[it], ends[it]) },
+                labels = starts.indices.map {
+                    if (starts[it] == ends[it]) "${starts[it].dayOfMonth}" else "${starts[it].dayOfMonth}–${ends[it].dayOfMonth}"
+                },
+                dates = starts, past7 = false, kind = ChartKind.WEEKS,
+            )
+        }
+        ChartKind.MONTHS -> {
+            val months = (1..12).map { YearMonth.of(from.year, it) }
+            ChartData(
+                header = average, range = from.year.toString(),
+                values = months.map { average(it.atDay(1), it.atEndOfMonth()) },
+                labels = months.map { date(it.atDay(1), "MMM") },
+                dates = months.map { it.atDay(1) }, past7 = false, kind = ChartKind.MONTHS,
+                targets = months.map { m -> Selection.Month(m.year, m.monthValue).takeIf { !m.atDay(1).isAfter(today) } },
+            )
+        }
+        else -> {
+            val years = (from.year..maxOf(to.year, today.year)).toList()
+            ChartData(
+                header = average,
+                range = if (years.size == 1) "${years[0]}" else ctx.getString(R.string.week_display_range, "${years.first()}", "${years.last()}"),
+                values = years.map { average(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31)) },
+                labels = years.map { it.toString() },
+                dates = years.map { LocalDate.of(it, 1, 1) }, past7 = false, kind = ChartKind.YEARS,
+                targets = years.map { Selection.Year(it) },
+            )
+        }
+    }
 }

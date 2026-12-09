@@ -49,6 +49,11 @@
     <string name="steps_updated">Step count updated</string>
 
     <string name="daily_average_title">Daily average</string>
+    <string name="chart_by_days">Days</string>
+    <string name="chart_by_weeks">Weeks</string>
+    <string name="chart_by_months">Months</string>
+    <string name="chart_by_years">Years</string>
+    <string name="chart_by_weekdays">Weekdays</string>
 
     <!-- Screen: Achievements -->
     <string name="since_date">Since %1$s</string>
