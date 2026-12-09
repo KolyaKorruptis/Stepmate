@@ -1,1 +1,1 @@
-StepMate: Step Counter
+Stepmate: Step Counter

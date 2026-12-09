@@ -36,7 +36,7 @@ import com.nvllz.stepsy.ui.components.SettingDivider
 import com.nvllz.stepsy.ui.components.SettingGroup
 import com.nvllz.stepsy.ui.components.SettingRow
 
-private const val URL_REPO = "https://github.com/KolyaKorruptis/StepMate"
+private const val URL_REPO = "https://github.com/KolyaKorruptis/Stepmate"
 private const val URL_RELEASES = "$URL_REPO/releases"
 private const val URL_ISSUES = "$URL_REPO/issues"
 private const val URL_AUTHOR = "https://github.com/KolyaKorruptis"

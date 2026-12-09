@@ -38,7 +38,7 @@ object AppPreferences {
         val SETUP_CARD_DISMISSED                 = stringSetPreferencesKey("setup_card_dismissed")
     }
 
-    /** Every key StepMate reads. Anything else (e.g. from a Stepsy backup) is dropped. */
+    /** Every key Stepmate reads. Anything else (e.g. from a Stepsy backup) is dropped. */
     val KNOWN_KEYS: Set<String> = with(PreferenceKeys) {
         listOf(
             STEPS, DATE, THEME, HEIGHT, STEP_LENGTH, UNIT_SYSTEM,

@@ -1,12 +1,12 @@
-<p><b>StepMate</b> is a simple, private step counter. It counts with your phone's low-power step sensor, works completely offline and has no internet permission, so your steps never leave your phone.</p>
+<p><b>Stepmate</b> is a simple, private step counter. It counts with your phone's low-power step sensor, works completely offline and has no internet permission, so your steps never leave your phone.</p>
 <ul>
 <li>Today, this week, this month, the last 7 or 30 days, or a whole year, as a bar chart and a calendar</li>
 <li>A daily goal: each day is coloured by how close it came</li>
 <li>An optional notification with today's step count</li>
 <li>Home screen widgets for today's steps and progress towards your goal</li>
 <li>A Quick Settings tile to pause and resume counting</li>
-<li>Automatic daily or weekly backups, backups on demand and CSV export; imports StepMate and Stepsy backups and CSV files</li>
+<li>Automatic daily or weekly backups, backups on demand and CSV export; imports Stepmate and Stepsy backups and CSV files</li>
 <li>Optional filtering of steps detected while cycling or riding in a car or bus (needs Google Play Services, works offline)</li>
 <li>Material You colours, light and dark theme</li>
 </ul>
-<p>StepMate is a fork of Stepsy by nvllz, which started as a fork of MotionMate by 0xf4b1.</p>
+<p>Stepmate is a fork of Stepsy by nvllz, which started as a fork of MotionMate by 0xf4b1.</p>

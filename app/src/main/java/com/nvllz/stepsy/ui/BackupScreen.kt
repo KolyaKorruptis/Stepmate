@@ -283,7 +283,7 @@ fun BackupScreen(onBack: () -> Unit) {
         }
     }
 
-    // "Daily · Documents/StepMate · next Wed 9 Dec 00:00", or just "Off".
+    // "Daily · Documents/Stepmate · next Wed 9 Dec 00:00", or just "Off".
     val autoBackupSummary = when (val parts = nextBackupParts) {
         null -> frequencyLabel
         else -> stringResource(

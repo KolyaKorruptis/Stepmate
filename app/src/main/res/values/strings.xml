@@ -2,7 +2,7 @@
 <resources>
 
     <!-- App Metadata -->
-    <string name="app_name" translatable="false">StepMate</string>
+    <string name="app_name" translatable="false">Stepmate</string>
 
     <!-- Untranslatable format templates -->
     <string name="week_display_range" translatable="false">%1$s – %2$s</string>
@@ -112,8 +112,8 @@
     <string name="backup_all_summary">Save your history and settings to a .json file.</string>
     <string name="legacy_export_title">Export to CSV</string>
     <string name="legacy_export_summary">Date and steps, for spreadsheets.</string>
-    <string name="import_unsupported">This backup was created using a newer version of StepMate. Update the app and try again.</string>
-    <string name="import_data_summary">Restore from a StepMate or Stepsy backup (.json) or a CSV file.</string>
+    <string name="import_unsupported">This backup was created using a newer version of Stepmate. Update the app and try again.</string>
+    <string name="import_data_summary">Restore from a Stepmate or Stepsy backup (.json) or a CSV file.</string>
     <string name="import_invalid_file">This file is invalid</string>
     <string name="import_warning_title">Replace step data</string>
     <string name="import_warning_message">All existing data will be replaced with the imported data. Continue?</string>
@@ -128,7 +128,7 @@
     <string name="about_stepsy">About</string>
     <string name="about_version">Version</string>
     <string name="about_source_code">Source code</string>
-    <string name="about_source_code_summary">github.com/KolyaKorruptis/StepMate</string>
+    <string name="about_source_code_summary">github.com/KolyaKorruptis/Stepmate</string>
     <string name="about_report_bug">Report a bug</string>
     <string name="about_author">Author</string>
     <string name="about_original_creator">Original idea</string>
@@ -190,9 +190,9 @@
     <string name="onboarding_status_off">Off</string>
 
     <!-- Onboarding: 1. welcome -->
-    <string name="onboarding_no_sensor">This phone doesn\'t report a step sensor, so StepMate can\'t count here.</string>
+    <string name="onboarding_no_sensor">This phone doesn\'t report a step sensor, so Stepmate can\'t count here.</string>
     <string name="onboarding_restore_title">Import step data</string>
-    <string name="onboarding_restore_summary">StepMate or Stepsy backup, or CSV</string>
+    <string name="onboarding_restore_summary">Stepmate or Stepsy backup, or CSV</string>
     <string name="onboarding_restore_busy">Restoring...</string>
     <string name="onboarding_restore_done_title">Backup restored</string>
     <plurals name="onboarding_restore_result">
@@ -207,19 +207,19 @@
     <string name="onboarding_steps_on">Allowed</string>
     <string name="onboarding_steps_denied">Not allowed</string>
     <string name="onboarding_steps_blocked">Blocked by Android</string>
-    <string name="onboarding_steps_note_denied">StepMate can\'t count until you enable this permission.</string>
+    <string name="onboarding_steps_note_denied">Stepmate can\'t count until you enable this permission.</string>
     <string name="onboarding_steps_note_blocked">Android won\'t show that prompt again. You\'ll have to allow access to the permission in app\'s settings manually.</string>
 
     <!-- Onboarding: 3. battery -->
     <string name="onboarding_pocket_row">Battery optimization</string>
     <string name="onboarding_pocket_on">Allowed for background work</string>
     <string name="onboarding_pocket_off">Not allowed for background work</string>
-    <string name="onboarding_pocket_note_manual">This phone has no one-tap prompt. Find StepMate in the following list and choose "Unrestricted" or "Don\'t optimize".</string>
-    <string name="onboarding_pocket_note_none">This phone didn\'t open a battery settings screen. Look under Settings > Apps > StepMate > Battery.</string>
+    <string name="onboarding_pocket_note_manual">This phone has no one-tap prompt. Find Stepmate in the following list and choose "Unrestricted" or "Don\'t optimize".</string>
+    <string name="onboarding_pocket_note_none">This phone didn\'t open a battery settings screen. Look under Settings > Apps > Stepmate > Battery.</string>
 
     <!-- Onboarding: 4. height -->
     <string name="onboarding_access_label">Permissions</string>
-    <string name="onboarding_access_title">Let StepMate count your steps</string>
+    <string name="onboarding_access_title">Let Stepmate count your steps</string>
     <string name="onboarding_access_body">Step detection is required. Notifications and an exception from battery optimization are recommended, so counting keeps going while your phone sleeps.</string>
     <string name="onboarding_you_title">Your height and daily goal</string>
     <string name="onboarding_you_body">Your height sets the step length used to estimate distance. Everything stays on this phone and can be changed later in settings.</string>
@@ -228,7 +228,7 @@
 
     <!-- Onboarding: 5. daily goal and reminders -->
     <string name="onboarding_goal_label">Daily goal</string>
-    <string name="onboarding_reminders_summary">Lets StepMate show today\'s step count in a notification. Recommended.</string>
+    <string name="onboarding_reminders_summary">Lets Stepmate show today\'s step count in a notification. Recommended.</string>
     <string name="onboarding_reminders_on">Allowed</string>
     <string name="onboarding_reminders_blocked">Blocked by Android. Tap to open notification settings</string>
 
@@ -236,7 +236,7 @@
     <string name="onboarding_card_dismiss">Dismiss</string>
     <string name="onboarding_card_activity_title">Grant access to activity</string>
     <string name="onboarding_card_battery_title">Stability in the background</string>
-    <string name="onboarding_card_battery_summary">StepMate is lightweight by design, but your system may prevent it from counting steps reliably. Allow the app to work in the background.</string>
+    <string name="onboarding_card_battery_summary">Stepmate is lightweight by design, but your system may prevent it from counting steps reliably. Allow the app to work in the background.</string>
     <string name="onboarding_strip_title">Not counting steps</string>
     <string name="onboarding_strip_summary">Tap to allow step detection.</string>
     <string name="onboarding_welcome_headline_b">Lightweight step counter.</string>

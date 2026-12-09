@@ -1,0 +1,6 @@
+First release of Stepmate, a simpler fork of Stepsy.
+- Main screen: step count, bar chart and calendar, coloured by your daily goal
+- Material 3 design with Material You colours
+- Shorter setup, simpler settings, backups and widgets
+- Dates and the first day of the week follow your phone
+- Imports Stepsy backups
