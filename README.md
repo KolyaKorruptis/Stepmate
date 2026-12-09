@@ -49,10 +49,10 @@ Android 8.0 or newer, on a phone with a step counter sensor.
 
 ## Download
 
-Get the APK from the [releases page](https://github.com/KolyaKorruptis/Stepmate/releases), or let Obtainium keep it up to date:
+Get the APK from the [releases page](https://github.com/KolyaKorruptis/Stepmate/releases), or let Obtainium keep it up to date. If the button doesn't open Obtainium, add `https://github.com/KolyaKorruptis/Stepmate` in Obtainium by hand.
 
 <div align=center>
-  <a href='https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/{"id":"io.github.kolyakorruptis.stepmate","url":"https://github.com/KolyaKorruptis/Stepmate","author":"KolyaKorruptis","name":"Stepmate","additionalSettings":"{\"apkFilterRegEx\":\"^Stepmate-[0-9].*[.]apk$\",\"appName\":\"Stepmate\",\"appAuthor\":\"KolyaKorruptis\",\"about\":\"Simple, private step counter.\"}"}'><img src="images/badge_obtainium.png" alt="Get it on Obtainium" width="31%"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%7B%22id%22%3A%22io.github.kolyakorruptis.stepmate%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FKolyaKorruptis%2FStepmate%22%2C%22author%22%3A%22KolyaKorruptis%22%2C%22name%22%3A%22Stepmate%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5EStepmate-%5B0-9%5D.%2A%5B.%5Dapk%24%5C%22%2C%5C%22appName%5C%22%3A%5C%22Stepmate%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22KolyaKorruptis%5C%22%2C%5C%22about%5C%22%3A%5C%22Simple%2C%20private%20step%20counter.%5C%22%7D%22%7D"><img src="images/badge_obtainium.png" alt="Get it on Obtainium" width="31%"></a>
 </div>
 
 ## Automation
