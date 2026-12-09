@@ -51,9 +51,6 @@ import java.util.Date
 
 private fun calToDow(cal: Int): DayOfWeek = DayOfWeek.of((cal + 5) % 7 + 1)
 
-private fun monthIndex(s: Selection): Int? =
-    (s as? Selection.Month)?.let { (y, m) -> y * 12 + m }
-
 @Composable
 private fun <T> rememberRefreshed(vararg keys: Any?, compute: () -> T): T {
     val latest by rememberUpdatedState(compute)
@@ -83,65 +80,48 @@ internal fun HomeScreen(
     val today = Util.logicalToday()
 
     var filters by remember { mutableStateOf(loadFilterVisibility(ctx)) }
+    // One range type around one anchor day; switching range keeps the day, Home always opens at today.
     var selection by remember {
-        val sel = loadSelection(ctx)
-        val hidden = (sel is Selection.Range && sel.range !in filters.ranges) ||
-            (sel is Selection.Year && !filters.years) ||
-            sel is Selection.Month
-        mutableStateOf(if (hidden) Selection.Range(StepRange.TODAY) else sel)
+        val r = loadSavedRange(ctx)
+        mutableStateOf(Selection(if (r in filters.ranges) r else StepRange.DAY, today))
     }
-    var selectedDate by remember { mutableStateOf(today) }
-    var pickedDay by remember { mutableStateOf<LocalDate?>(null) }
-    val effDay = pickedDay?.takeIf { it != today }
-    val viewSel = if (pickedDay == today) Selection.Range(StepRange.TODAY) else selection
-    val isTodayView = pickedDay == today ||
-        (pickedDay == null && selection == Selection.Range(StepRange.TODAY))
+    val range = selection.range
+    val anchor = selection.anchor
+    val dayView = range == StepRange.DAY
+    val effDay = anchor.takeIf { dayView && it != today }
+    val isTodayView = dayView && anchor == today
     var editSteps by remember { mutableStateOf(false) }
     var confirmLower by remember { mutableStateOf<Int?>(null) }
     var showFilterPicker by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
     var pendingEditSteps by remember { mutableStateOf<Int?>(null) }
     val jumpKey = remember { mutableIntStateOf(0) }
-    val editable = pickedDay != null || selection == Selection.Range(StepRange.TODAY)
 
     val goalFlow = remember { AppPreferences.dailyGoalTargetFlow() }
     val goal by goalFlow.collectAsStateWithLifecycle(remember { AppPreferences.dailyGoalTarget })
     var chartRevealed by remember { mutableStateOf(false) }
 
     val dayTotals = rememberRefreshed(version) { stepsByDay(ctx) }
-    val years = remember(dayTotals) {
-        dayTotals.filterValues { it > 0 }.keys.map { it.year }.distinct().sorted()
-    }
 
     val goalMet = goal > 0 && steps >= goal
-    val summaryBase = rememberRefreshed(selection, pickedDay, goalMet, version) {
-        loadSummary(ctx, viewSel, effDay, steps)
-    }
+    val summaryBase = rememberRefreshed(selection, goalMet, version) { loadSummary(ctx, selection, steps) }
     val summary = if (isTodayView) summaryBase.copy(steps = steps) else summaryBase
-    val dailyAvgMode = pickedDay == null &&
-        selection != Selection.Range(StepRange.TODAY) &&
-        selection != Selection.Range(StepRange.SEVEN) &&
-        selection != Selection.Range(StepRange.WEEK)
+    val dailyAvgMode = isLongRange(range)
     var weekdayChart by remember { mutableStateOf(loadWeekdayChart(ctx)) }
     // The chart for the selection, or [off] periods before it (negative: after it).
-    fun loadChartPage(off: Int): ChartData = when {
-        dailyAvgMode && weekdayChart -> loadWeekdayAverages(ctx, selection, off)
-        dailyAvgMode -> loadOverTime(ctx, selection, off)
-        pickedDay == null && selection == Selection.Range(StepRange.WEEK) -> loadChart(ctx, false, today, 0, off)
-        else -> loadChart(ctx, effDay == null, selectedDate, 0, off)
-    }.copy(shift = off)
+    fun loadChartPage(off: Int): ChartData = loadChartFor(ctx, selection, off, weekdayChart)
     fun withLiveToday(c: ChartData): ChartData {
         val i = if (c.kind == ChartKind.DAYS) c.dates.indexOf(today) else -1
         return if (i < 0) c else c.copy(values = c.values.toMutableList().also { it[i] = steps })
     }
-    val chartBase = rememberRefreshed(pickedDay, selectedDate, selection, version, weekdayChart) { loadChartPage(0) }
+    val chartBase = rememberRefreshed(selection, version, weekdayChart) { loadChartPage(0) }
     val chart = remember(chartBase, steps) { withLiveToday(chartBase) }
     val minDate = remember { firstEntryDate(ctx) }
     // Swiping pages the chart alone through other periods, like the calendar; a new selection starts over,
     // while switching between bars over time and weekdays keeps the period in view.
-    var chartShift by remember(selection, pickedDay) { mutableIntStateOf(0) }
-    val chartPager = remember(chartBase.kind, chartBase.from, chartBase.until, dailyAvgMode, minDate) {
-        val (back, forward) = chartPaging(selection, dailyAvgMode, chartBase.from, chartBase.until, minDate, today)
+    var chartShift by remember(selection) { mutableIntStateOf(0) }
+    val chartPager = remember(chartBase.kind, chartBase.from, chartBase.until, range, minDate) {
+        val (back, forward) = chartPaging(range, chartBase.from, chartBase.until, minDate, today)
         val start = (back - chartShift).coerceIn(0, back + forward)
         ChartPager(back, PagerState(currentPage = start) { back + forward + 1 }, chartBase.kind)
     }
@@ -166,13 +146,8 @@ internal fun HomeScreen(
         delay(5_000)
         version++
     }
-    val dayView = pickedDay != null || selection == Selection.Range(StepRange.TODAY)
     val s = summary
-    fun dayHeader(d: LocalDate): String = dayTitle(Date(Util.dateStringToCalendarMillis(d.toString())))
-    val ranges = StepRange.entries.filter { it in filters.ranges }.map<StepRange, Pair<Selection?, String>> {
-        Selection.Range(it) to stringResource(it.label)
-    } + (if (filters.years) years.map { Selection.Year(it) to it.toString() } else emptyList())
-
+    val ranges = StepRange.entries.filter { it in filters.ranges }.map { it to stringResource(it.label) }
     val rangesLive by rememberUpdatedState(ranges)
 
     val toast = LocalToast.current
@@ -201,34 +176,25 @@ internal fun HomeScreen(
         }
     }
 
-    // A month opened from the calendar or a bar; the current one is simply the Month range.
-    fun openMonth(y: Int, m: Int) {
-        val current = YearMonth.from(today) == YearMonth.of(y, m) && StepRange.MONTH in filters.ranges
-        selection = if (current) Selection.Range(StepRange.MONTH) else Selection.Month(y, m)
-        pickedDay = null
-        selectedDate = if (current) today else LocalDate.of(y, m, 1)
+    /** Show [sel]; a range hidden from the range bar falls back to the day. */
+    fun open(sel: Selection) {
+        selection = if (sel.range in filters.ranges) sel else Selection(StepRange.DAY, sel.anchor)
     }
 
-    fun selectFilter(sel: Selection) {
-        selection = sel
-        pickedDay = null
-        selectedDate = today
-        saveSelection(ctx, sel)
-        if (sel == Selection.Range(StepRange.TODAY)) jumpKey.intValue++
+    // A pill switches the range type around the same day; the pill already lit goes back to today.
+    fun selectRange(r: StepRange) {
+        selection = Selection(r, if (r == range) today else anchor)
+        saveRange(ctx, r)
+        jumpKey.intValue++
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             TopBar(onOpen = onOpen) {
                 PillSelector(
-                    // Any month shows as the Month range; tapping that pill again returns to the current month.
-                    options = ranges, selected = when {
-                        pickedDay != null -> null
-                        selection is Selection.Month -> Selection.Range(StepRange.MONTH)
-                        else -> selection
-                    },
+                    options = ranges, selected = range,
                     onLongClick = { showFilterPicker = true },
-                    onSelect = { sel -> if (sel != null) selectFilter(sel) },
+                    onSelect = { selectRange(it) },
                     chipPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
                     alignment = Alignment.CenterStart,
                 )
@@ -265,12 +231,12 @@ internal fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.TopCenter,
                         transitionSpec = {
-                            val from = rangesLive.indexOfFirst { it.first == initialState }
-                            val to = rangesLive.indexOfFirst { it.first == targetState }
-                            val mi = monthIndex(initialState); val mt = monthIndex(targetState)
+                            // Another range slides by its place in the range bar, another day of the same range by time.
+                            val from = rangesLive.indexOfFirst { it.first == initialState.range }
+                            val to = rangesLive.indexOfFirst { it.first == targetState.range }
                             val dir = when {
-                                mi != null && mt != null -> if (mt < mi) -1 else 1
-                                from >= 0 && to >= 0 && to < from -> -1
+                                from == to -> if (targetState.anchor < initialState.anchor) -1 else 1
+                                to < from -> -1
                                 else -> 1
                             }
                             (slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { dir * it } + fadeIn(tween(200)))
@@ -287,8 +253,7 @@ internal fun HomeScreen(
                         var goalDaysShown by remember { mutableStateOf(s.goalDays) }
                         if (goalDaysLive) goalDaysShown = s.goalDays
                         var headerShown by remember { mutableStateOf("") }
-                        val day = pickedDay
-                        if (live) headerShown = if (day != null) dayHeader(day) else s.header
+                        if (live) headerShown = s.header
 
                         var ringLive by remember { mutableStateOf(dayView) }
                         if (live) ringLive = dayView
@@ -303,7 +268,7 @@ internal fun HomeScreen(
                                         s.steps,
                                         Util::formatSteps,
                                         MaterialTheme.typography.displayLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                                        Modifier.clip(MaterialTheme.shapes.medium).clickable(enabled = editable) { editSteps = true },
+                                        Modifier.clip(MaterialTheme.shapes.medium).clickable(enabled = dayView) { editSteps = true },
                                         duration = CountTextDefaultDuration,
                                     )
                                     Eyebrow(ctx.resources.getQuantityString(R.plurals.steps_word, s.steps))
@@ -323,25 +288,17 @@ internal fun HomeScreen(
 
                 val panelHeight by animateDpAsState(if (dailyAvgMode) 292.dp else 260.dp, label = "chartPanel")
                 Panel(Modifier.height(panelHeight)) {
-                    var chartLabelShown by remember { mutableStateOf("") }
                     val shownOff = chartPager.back - chartPager.state.currentPage
                     val shown = if (shownOff == 0) chart else chartPager.pages[shownOff] ?: chart
-                    if (shown.weekdayAverages || !shown.past7 || effDay == null) {
-                        chartLabelShown = when {
-                            shown.range.isEmpty() -> shown.header
-                            shown.kind != ChartKind.DAYS || effDay != null || shown.shift != 0 -> "${shown.header} · ${shown.range}"
-                            else -> shown.header
-                        }
-                    }
                     Text(
-                        text = chartLabelShown,
+                        text = shown.title,
                         style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 8.dp),
                     )
                     // Long ranges: bars over time (weeks, months, years or days) or the weekday averages.
                     AnimatedVisibility(dailyAvgMode, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                         var unitShown by remember { mutableStateOf(ChartKind.WEEKS) }
-                        if (dailyAvgMode) unitShown = overTimeKind(selection)
+                        if (dailyAvgMode) unitShown = overTimeKind(range)
                         Box(Modifier.fillMaxWidth().padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
                             PillSelector(
                                 options = listOf(
@@ -376,29 +333,14 @@ internal fun HomeScreen(
                         StepsBarChart(
                         values = c.values, labels = c.labels,
                         goal = if (goal > 0) goal else 0,
-                        selectedIndex = pickedDay?.let { c.dates.indexOf(it) }?.takeIf { it >= 0 },
-                        boldIndex = if (dayView) c.dates.indexOf(pickedDay ?: today).takeIf { it >= 0 } else null,
+                        selectedIndex = if (dayView && anchor != today) c.dates.indexOf(anchor).takeIf { it >= 0 } else null,
+                        boldIndex = if (dayView) c.dates.indexOf(anchor).takeIf { it >= 0 } else null,
                         revealInstant = chartRevealed,
                         onReveal = { chartRevealed = true },
                         onBarClick = { i ->
-                            val target = c.targets.getOrNull(i)
-                            when {
-                                target is Selection.Month -> {
-                                    openMonth(target.year, target.month)
-                                    scrollToTop(fast = true)
-                                }
-                                target is Selection.Year -> {
-                                    selection = target
-                                    pickedDay = null
-                                    selectedDate = if (target.year == today.year) today else LocalDate.of(target.year, 12, 31)
-                                    scrollToTop(fast = true)
-                                }
-                                else -> c.dates.getOrNull(i)?.let { d ->
-                                    if (!d.isAfter(today)) {
-                                        selectedDate = d; pickedDay = d
-                                        scrollToTop(fast = true)
-                                    }
-                                }
+                            c.targets.getOrNull(i)?.let {
+                                open(it)
+                                scrollToTop(fast = true)
                             }
                         },
                         modifier = Modifier.fillMaxSize(),
@@ -407,14 +349,11 @@ internal fun HomeScreen(
 
                 Panel(Modifier.padding(top = 16.dp)) {
                     MonthCalendar(
-                        selected = selectedDate, minDate = minDate, maxDate = today,
+                        selected = anchor, minDate = minDate, maxDate = today, jumpKey = jumpKey.intValue,
                         firstDay = calToDow(Util.firstDayOfWeek), daySteps = calendarSteps, goal = goal,
-                        onSelect = {
-                            selectedDate = it
-                            pickedDay = it
-                        },
+                        onSelect = { open(Selection(StepRange.DAY, it)) },
                         onMonthClick = { y, m ->
-                            openMonth(y, m)
+                            open(Selection(StepRange.MONTH, minOf(YearMonth.of(y, m).atEndOfMonth(), today)))
                             scrollToTop()
                         },
                     )
@@ -425,10 +364,10 @@ internal fun HomeScreen(
     }
 
     if (editSteps) {
-        val dialogDate = if (selectedDate == today) {
+        val dialogDate = if (anchor == today) {
             stringResource(R.string.label_today)
         } else {
-            selectedDate.toString()
+            anchor.toString()
         }
         NumberInputDialog(
             stringResource(R.string.edit_step_count_for_date, stringResource(R.string.edit_step_count), dialogDate),
@@ -456,12 +395,9 @@ internal fun HomeScreen(
                 if (nf != filters) {
                     filters = nf
                     saveFilterVisibility(ctx, nf)
-                    val sel = selection
-                    val hidden = (sel is Selection.Year && !nf.years) ||
-                        (sel is Selection.Range && sel.range !in nf.ranges)
-                    if (hidden) {
-                        selection = Selection.Range(StepRange.TODAY)
-                        saveSelection(ctx, selection)
+                    if (range !in nf.ranges) {
+                        selection = Selection(StepRange.DAY, anchor)
+                        saveRange(ctx, StepRange.DAY)
                     }
                 }
             },
@@ -477,26 +413,24 @@ private fun FilterPickerDialog(
     onApply: (FilterVisibility) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var yearsOn by remember { mutableStateOf(filters.years) }
     var rangesOn by remember { mutableStateOf(filters.ranges) }
     StepsyDialog(
         title = stringResource(R.string.filters_title),
         onDismiss = onDismiss,
         confirmText = stringResource(android.R.string.ok),
-        onConfirm = { onApply(FilterVisibility(yearsOn, rangesOn)) },
+        onConfirm = { onApply(FilterVisibility(rangesOn)) },
     ) {
         FlowRow(
             modifier = Modifier.padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChipLabel(stringResource(R.string.label_today), on = true, onClick = null)
-            StepRange.entries.filter { it != StepRange.TODAY }.forEach { r ->
+            FilterChipLabel(stringResource(R.string.label_day), on = true, onClick = null)
+            StepRange.entries.filter { it != StepRange.DAY }.forEach { r ->
                 FilterChipLabel(stringResource(r.label), on = r in rangesOn) {
                     rangesOn = if (r in rangesOn) rangesOn - r else rangesOn + r
                 }
             }
-            FilterChipLabel(stringResource(R.string.filters_years), on = yearsOn) { yearsOn = !yearsOn }
         }
     }
 }

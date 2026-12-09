@@ -25,6 +25,8 @@
     <string name="header_year">Year %1$d</string>
     <string name="header_all_time">Overall</string>
     <string name="label_today">Today</string>
+    <string name="label_day">Day</string>
+    <string name="label_year">Year</string>
     <string name="label_week">Week</string>
     <string name="label_month">Month</string>
     <string name="label_7d">7 days</string>
@@ -32,7 +34,6 @@
     <string name="label_all_time">All time</string>
     <string name="week_display_format">Week %1$d</string>
     <string name="filters_title">Visible filters</string>
-    <string name="filters_years">Year totals</string>
     <plurals name="goal_reached_times">
         <item quantity="one">Goal reached %d time</item>
         <item quantity="other">Goal reached %d times</item>
