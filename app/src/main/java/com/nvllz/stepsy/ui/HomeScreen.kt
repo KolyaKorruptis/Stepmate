@@ -195,7 +195,7 @@ internal fun HomeScreen(
                     options = ranges, selected = range,
                     onLongClick = { showFilterPicker = true },
                     onSelect = { selectRange(it) },
-                    chipPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+                    chipPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp),
                     alignment = Alignment.CenterStart,
                 )
             }
