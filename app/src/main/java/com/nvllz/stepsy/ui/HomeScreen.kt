@@ -27,6 +27,8 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -268,10 +270,21 @@ internal fun HomeScreen(
                                 if (ringLive) StepRing(s.steps, goal, 12.dp, Modifier.size(RingSize))
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Eyebrow(headerShown, Modifier.padding(bottom = 4.dp))
+                                    // Inside the ring a count wider than four digits shrinks just enough to stay clear of it,
+                                    // sized by the final number so it doesn't jump while counting.
+                                    val big = MaterialTheme.typography.displayLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+                                    val measurer = rememberTextMeasurer()
+                                    val maxWidth = with(LocalDensity.current) { RingTextWidth.toPx() }
+                                    val countStyle = if (!ringLive) big else {
+                                        val width = remember(s.steps, big) {
+                                            measurer.measure(Util.formatSteps(s.steps), big.copy(fontFeatureSettings = "tnum")).size.width
+                                        }
+                                        if (width <= maxWidth) big else big.copy(fontSize = big.fontSize * (maxWidth / width))
+                                    }
                                     CountText(
                                         s.steps,
                                         Util::formatSteps,
-                                        MaterialTheme.typography.displayLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                                        countStyle,
                                         Modifier.clip(MaterialTheme.shapes.medium).clickable(enabled = dayView) { editSteps = true },
                                         duration = CountTextDefaultDuration,
                                     )
@@ -509,6 +522,8 @@ private fun TopBar(
 }
 
 private val RingSize = 200.dp
+/** The widest a count may be inside the ring: its inner width with some room to spare. */
+private val RingTextWidth = 148.dp
 
 /** The chart's pages: [back] periods before [selection]'s one (page [back]) and the rest up to today's. */
 private class ChartPager(val back: Int, val state: PagerState, val kind: ChartKind, val selection: Selection) {
