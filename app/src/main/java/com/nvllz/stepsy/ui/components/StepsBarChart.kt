@@ -1,6 +1,5 @@
 package com.nvllz.stepsy.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutBack
 import androidx.compose.animation.core.LinearEasing
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -56,9 +56,6 @@ fun StepsBarChart(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val pillBase = MaterialTheme.colorScheme.surfaceContainer
     val pillOverlay = MaterialTheme.colorScheme.surfaceContainerHighest
-    val colors = values.map { v ->
-        animateColorAsState(StepColors.forSteps(v, goal), tween(350), label = "c").value
-    }
 
     val measurer = rememberTextMeasurer()
     val small = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -100,6 +97,13 @@ fun StepsBarChart(
             drawText(layout, topLeft = Offset(x, y))
         }
 
+        // One colour scale for the whole chart, keyed to step counts: green exactly at the goal line.
+        val scaleGoal = if (goal > 0) goal else StepColors.FALLBACK_GOAL
+        val barBrush = Brush.linearGradient(
+            *StepColors.blendedStops(0f, axis / scaleGoal),
+            start = Offset(0f, base), end = Offset(0f, top),
+        )
+
         if (goal > 0) {
             val y = base - goal / axis * (base - top)
             drawLine(goalLine, Offset(0f, y), Offset(size.width, y), 1.dp.toPx(),
@@ -110,7 +114,7 @@ fun StepsBarChart(
             val h = (a / axis * (base - top) * g).coerceIn(0f, base - top)
             val left = i * slot + (slot - barW) / 2
             val bold = boldIndex == i
-            drawRoundRect(colors[i], Offset(left, base - h), Size(barW, h), CornerRadius(minOf(barW / 2, 8.dp.toPx(), h / 2)))
+            drawRoundRect(barBrush, Offset(left, base - h), Size(barW, h), CornerRadius(minOf(barW / 2, 8.dp.toPx(), h / 2)))
             labels.getOrNull(i)?.takeIf { labelMask[i] }?.let {
                 val st = if (bold) label.copy(fontWeight = FontWeight.SemiBold, color = onSurface) else label
                 val l = measurer.measure(it, st)
