@@ -12,6 +12,7 @@ import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -370,5 +371,23 @@ private fun periodLabel(ctx: Context, sel: Selection, period: Pair<LocalDate, Lo
         sel is Selection.Range && sel.range == StepRange.ALL ->
             if (a.year == b.year) "${a.year}" else ctx.getString(R.string.week_display_range, "${a.year}", "${b.year}")
         else -> ctx.getString(R.string.week_display_range, date(a), date(b))
+    }
+}
+
+/**
+ * How many periods the chart showing [from]–[until] can page back (while they still reach past [minDate])
+ * and forward (up to the one with [today]). Charts without a period (all time) don't page.
+ */
+fun chartPaging(sel: Selection, overTime: Boolean, from: LocalDate?, until: LocalDate?, minDate: LocalDate, today: LocalDate): Pair<Int, Int> {
+    if (from == null || until == null) return 0 to 0
+    fun periods(a: LocalDate, b: LocalDate, days: Int) =
+        ChronoUnit.DAYS.between(a, b).let { if (it <= 0) 0 else ((it + days - 1) / days).toInt() }
+    fun months(a: LocalDate, b: LocalDate) =
+        ChronoUnit.MONTHS.between(YearMonth.from(a), YearMonth.from(b)).toInt().coerceAtLeast(0)
+    return when {
+        !overTime -> periods(minDate, from, 7) to periods(until, today, 7)
+        sel is Selection.Year -> (from.year - minDate.year).coerceAtLeast(0) to (today.year - until.year).coerceAtLeast(0)
+        sel is Selection.Month || (sel is Selection.Range && sel.range == StepRange.MONTH) -> months(minDate, from) to months(until, today)
+        else -> periods(minDate, from, 30) to periods(until, today, 30)
     }
 }

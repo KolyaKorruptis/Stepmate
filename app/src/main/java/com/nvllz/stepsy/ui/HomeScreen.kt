@@ -22,10 +22,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -120,23 +121,25 @@ internal fun HomeScreen(
         selection != Selection.Range(StepRange.SEVEN) &&
         selection != Selection.Range(StepRange.WEEK)
     var weekdayChart by remember { mutableStateOf(loadWeekdayChart(ctx)) }
-    // Swiping pages the chart alone through other periods, up to the one with today; anything else brings it back.
-    var chartOffset by remember(selection, pickedDay, weekdayChart) { mutableIntStateOf(0) }
-    var chartSlide by remember(selection, pickedDay, weekdayChart) { mutableIntStateOf(0) }
-    val chartBase = rememberRefreshed(pickedDay, selectedDate, selection, version, weekdayChart, chartOffset) {
-        when {
-            dailyAvgMode && weekdayChart -> loadWeekdayAverages(ctx, selection, chartOffset)
-            dailyAvgMode -> loadOverTime(ctx, selection, chartOffset)
-            pickedDay == null && selection == Selection.Range(StepRange.WEEK) -> loadChart(ctx, false, today, 0, chartOffset)
-            else -> loadChart(ctx, effDay == null, selectedDate, 0, chartOffset)
-        }.copy(shift = chartOffset)
+    // The chart for the selection, or [off] periods before it (negative: after it).
+    fun loadChartPage(off: Int): ChartData = when {
+        dailyAvgMode && weekdayChart -> loadWeekdayAverages(ctx, selection, off)
+        dailyAvgMode -> loadOverTime(ctx, selection, off)
+        pickedDay == null && selection == Selection.Range(StepRange.WEEK) -> loadChart(ctx, false, today, 0, off)
+        else -> loadChart(ctx, effDay == null, selectedDate, 0, off)
+    }.copy(shift = off)
+    fun withLiveToday(c: ChartData): ChartData {
+        val i = if (c.kind == ChartKind.DAYS) c.dates.indexOf(today) else -1
+        return if (i < 0) c else c.copy(values = c.values.toMutableList().also { it[i] = steps })
     }
-    val chart = remember(chartBase, steps) {
-        val i = if (chartBase.kind == ChartKind.DAYS) chartBase.dates.indexOf(today) else -1
-        if (i < 0) chartBase
-        else chartBase.copy(values = chartBase.values.toMutableList().also { it[i] = steps })
-    }
+    val chartBase = rememberRefreshed(pickedDay, selectedDate, selection, version, weekdayChart) { loadChartPage(0) }
+    val chart = remember(chartBase, steps) { withLiveToday(chartBase) }
     val minDate = remember { firstEntryDate(ctx) }
+    // Swiping pages the chart alone through other periods, like the calendar; a new selection starts over.
+    val chartPager = remember(chartBase.kind, chartBase.from, chartBase.until, dailyAvgMode, minDate) {
+        val (back, forward) = chartPaging(selection, dailyAvgMode, chartBase.from, chartBase.until, minDate, today)
+        ChartPager(back, PagerState(currentPage = back) { back + forward + 1 }, chartBase.kind)
+    }
     val calendarSteps = remember(dayTotals, steps) { dayTotals + (today to steps) }
 
     LaunchedEffect(steps) {
@@ -300,11 +303,13 @@ internal fun HomeScreen(
                 val panelHeight by animateDpAsState(if (dailyAvgMode) 292.dp else 260.dp, label = "chartPanel")
                 Panel(Modifier.height(panelHeight)) {
                     var chartLabelShown by remember { mutableStateOf("") }
-                    if (chart.weekdayAverages || !chart.past7 || effDay == null) {
+                    val shownOff = chartPager.back - chartPager.state.currentPage
+                    val shown = if (shownOff == 0) chart else chartPager.pages[shownOff] ?: chart
+                    if (shown.weekdayAverages || !shown.past7 || effDay == null) {
                         chartLabelShown = when {
-                            chart.range.isEmpty() -> chart.header
-                            chart.kind != ChartKind.DAYS || effDay != null || chart.shift != 0 -> "${chart.header} · ${chart.range}"
-                            else -> chart.header
+                            shown.range.isEmpty() -> shown.header
+                            shown.kind != ChartKind.DAYS || effDay != null || shown.shift != 0 -> "${shown.header} · ${shown.range}"
+                            else -> shown.header
                         }
                     }
                     Text(
@@ -333,32 +338,21 @@ internal fun HomeScreen(
                             )
                         }
                     }
-                    val canBack by rememberUpdatedState(chart.from?.let { it > minDate } ?: false)
-                    val canForward by rememberUpdatedState(chart.until?.let { it < today } ?: false)
-                    val swipeDistance = with(LocalDensity.current) { 48.dp.toPx() }
                     AnimatedContent(
-                        targetState = chart,
-                        // A new period or kind of bars slides or fades in; live step updates just redraw.
-                        contentKey = { it.kind to it.from },
-                        transitionSpec = {
-                            val dir = chartSlide
-                            if (dir == 0) fadeIn(tween(150)).togetherWith(fadeOut(tween(150)))
-                            else (slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { if (dir < 0) -it else it } + fadeIn(tween(200)))
-                                .togetherWith(slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { if (dir < 0) it else -it } + fadeOut(tween(180)))
-                        },
-                        label = "chartPage",
-                        // Keyed like the offset state, so the gesture always updates the current one.
-                        modifier = Modifier.fillMaxWidth().weight(1f).pointerInput(selection, pickedDay, weekdayChart) {
-                            var dragged = 0f
-                            detectHorizontalDragGestures(
-                                onDragStart = { dragged = 0f },
-                                onDragEnd = {
-                                    if (dragged > swipeDistance && canBack) { chartSlide = -1; chartOffset++ }
-                                    else if (dragged < -swipeDistance && canForward) { chartSlide = 1; chartOffset-- }
-                                },
-                            ) { change, dx -> change.consume(); dragged += dx }
-                        },
-                    ) { c -> StepsBarChart(
+                        targetState = chartPager,
+                        // Another kind of bars fades in; a new period of the same kind just takes over.
+                        contentKey = { it.kind },
+                        transitionSpec = { fadeIn(tween(150)).togetherWith(fadeOut(tween(150))) },
+                        label = "chartPager",
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    ) { cp -> HorizontalPager(cp.state, beyondViewportPageCount = 1, modifier = Modifier.fillMaxSize()) { page ->
+                        val off = cp.back - page
+                        val c = if (off == 0) chart else {
+                            val loaded = rememberRefreshed(version) { loadChartPage(off) }
+                            remember(loaded, steps) { withLiveToday(loaded) }
+                        }
+                        SideEffect { cp.pages[off] = c }
+                        StepsBarChart(
                         values = c.values, labels = c.labels,
                         goal = if (goal > 0) goal else 0,
                         selectedIndex = pickedDay?.let { c.dates.indexOf(it) }?.takeIf { it >= 0 },
@@ -389,7 +383,7 @@ internal fun HomeScreen(
                             }
                         },
                         modifier = Modifier.fillMaxSize(),
-                    ) }
+                    ) } }
                 }
 
                 Panel(Modifier.padding(top = 16.dp)) {
@@ -558,3 +552,9 @@ private fun TopBar(
 }
 
 private val RingSize = 200.dp
+
+/** The chart's pages: [back] periods before the selection's one (page [back]) and the rest up to today's. */
+private class ChartPager(val back: Int, val state: PagerState, val kind: ChartKind) {
+    /** The charts the pages have loaded, by periods back, for the title. */
+    val pages = mutableStateMapOf<Int, ChartData>()
+}
