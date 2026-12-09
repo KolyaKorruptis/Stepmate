@@ -77,7 +77,7 @@ The APK ends up in `app/build/outputs/apk/debug/`.
 
 Stepmate is a fork of [Stepsy](https://github.com/nvllz/stepsy) by [nvllz](https://github.com/nvllz), which started as a fork of [MotionMate](https://github.com/0xf4b1/motionmate) by [0xf4b1](https://github.com/0xf4b1).
 
-It uses [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT) and, for step filtering only, Google Play Services.
+The app icon is the running shoe from [Noto Emoji](https://github.com/googlefonts/noto-emoji) (Apache 2.0). Stepmate also uses [Tabler Icons](https://github.com/tabler/tabler-icons) (MIT) and, for step filtering only, Google Play Services.
 
 ## License
 

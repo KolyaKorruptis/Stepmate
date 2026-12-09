@@ -1,5 +1,6 @@
 package com.nvllz.stepsy.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,13 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,8 +43,6 @@ private const val URL_BASED_ON = "https://github.com/nvllz/stepsy"
 private const val URL_ORIGINAL = "https://github.com/0xf4b1/motionmate"
 private const val URL_LICENSE = "https://www.gnu.org/licenses/gpl-3.0.html"
 
-private val APP_ICON = R.drawable.ic_launcher_mono_foreground
-
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     val cs = MaterialTheme.colorScheme
@@ -66,11 +63,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     Modifier.size(96.dp).clip(MaterialTheme.shapes.extraLarge).background(cs.surfaceContainer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        painterResource(APP_ICON), null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.requiredSize(106.dp),
-                    )
+                    Image(painterResource(R.drawable.ic_shoe), null, Modifier.size(68.dp))
                 }
                 Text(
                     stringResource(R.string.app_name),

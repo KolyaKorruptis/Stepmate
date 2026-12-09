@@ -48,11 +48,9 @@ import com.nvllz.stepsy.ui.components.CircleIconButton
 import com.nvllz.stepsy.ui.components.ImportWarningDialog
 import com.nvllz.stepsy.ui.components.LocalToast
 import com.nvllz.stepsy.ui.components.ToastKind
-import com.nvllz.stepsy.ui.rememberNotificationAsk
 import com.nvllz.stepsy.ui.rememberStepsAsk
 import com.nvllz.stepsy.util.BackupImport
 import com.nvllz.stepsy.util.TrackingAccess
-import com.nvllz.stepsy.util.TrackingAccess.Ask
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -94,7 +92,6 @@ internal fun OnboardingFlow(
     }
 
     var stepsAsk by rememberSaveable { mutableStateOf(NOT_ASKED) }
-    var notificationsAsk by rememberSaveable { mutableStateOf(NOT_ASKED) }
     var batteryTried by rememberSaveable { mutableStateOf(false) }
     var batteryRoute by rememberSaveable { mutableStateOf(-1) }
     var restoreState by rememberSaveable { mutableStateOf(RESTORE_IDLE) }
@@ -108,15 +105,10 @@ internal fun OnboardingFlow(
         onPauseOrDispose { }
     }
     val batteryExempt = remember(resumeTick) { TrackingAccess.batteryExempt(ctx) }
-    val notificationsOn = remember(resumeTick) { !TrackingAccess.notificationPermissionMissing(ctx) }
 
     val askSteps = rememberStepsAsk { result ->
         stepsAsk = result.ordinal
         onTrackingChanged()
-    }
-    val askNotifications = rememberNotificationAsk { result ->
-        notificationsAsk = result.ordinal
-        resumeTick++
     }
     val batteryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         resumeTick++
@@ -211,16 +203,6 @@ internal fun OnboardingFlow(
                     stepsAsk = stepsAsk,
                     onAllowSteps = askSteps,
                     onOpenAppSettings = { TrackingAccess.open(ctx, TrackingAccess.appSettingsIntent(ctx)) },
-                    notificationsOn = notificationsOn,
-                    notificationsBlocked = notificationsAsk == Ask.BLOCKED.ordinal,
-                    onAllowNotifications = askNotifications,
-                    onOpenNotificationSettings = {
-                        TrackingAccess.open(
-                            ctx,
-                            TrackingAccess.notificationSettingsIntent(ctx),
-                            TrackingAccess.appSettingsIntent(ctx),
-                        )
-                    },
                     batteryExempt = batteryExempt,
                     batteryTried = batteryTried,
                     batteryRoute = batteryRoute,

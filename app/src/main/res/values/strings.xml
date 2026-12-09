@@ -55,18 +55,13 @@
 
     <!-- Screen: Daily Goals -->
     <string name="daily_goals">Daily Goal</string>
-    <string name="section_notifications">Notifications</string>
     <string name="daily_goal_target">Daily step goal</string>
     <string name="daily_goal_hint">Enter your daily step goal</string>
     <string name="daily_goal_none">No goal</string>
     <string name="goal_preset_off">Off</string>
     <string name="goal_preset_custom">Custom</string>
-    <string name="live_steps_only">Step count only</string>
-    <string name="live_notification_off">Off</string>
     <string name="step_notification_title">Step notification</string>
-    <string name="notification_settings_row">Sound and alerts</string>
-    <string name="notification_settings_summary">Choose a notification type</string>
-    <string name="channel_blocked">Blocked in system settings</string>
+    <string name="step_notification_summary">Shows today\'s step count while Stepmate counts</string>
 
     <!-- Screen: Settings -->
     <string name="settings">Settings</string>
@@ -220,7 +215,7 @@
     <!-- Onboarding: 4. height -->
     <string name="onboarding_access_label">Permissions</string>
     <string name="onboarding_access_title">Let Stepmate count your steps</string>
-    <string name="onboarding_access_body">Step detection is required. Notifications and an exception from battery optimization are recommended, so counting keeps going while your phone sleeps.</string>
+    <string name="onboarding_access_body">Step detection is required. An exception from battery optimization is recommended, so counting keeps going while your phone sleeps.</string>
     <string name="onboarding_you_title">Your height and daily goal</string>
     <string name="onboarding_you_body">Your height sets the step length used to estimate distance. Everything stays on this phone and can be changed later in settings.</string>
     <string name="onboarding_goal_hint">How many steps you aim for each day.</string>
@@ -228,12 +223,8 @@
 
     <!-- Onboarding: 5. daily goal and reminders -->
     <string name="onboarding_goal_label">Daily goal</string>
-    <string name="onboarding_reminders_summary">Lets Stepmate show today\'s step count in a notification. Recommended.</string>
-    <string name="onboarding_reminders_on">Allowed</string>
-    <string name="onboarding_reminders_blocked">Blocked by Android. Tap to open notification settings</string>
 
     <!-- Onboarding: Settings section + HomeScreen strip (permissions non granted) -->
-    <string name="onboarding_card_dismiss">Dismiss</string>
     <string name="onboarding_card_activity_title">Grant access to activity</string>
     <string name="onboarding_card_battery_title">Stability in the background</string>
     <string name="onboarding_card_battery_summary">Stepmate is lightweight by design, but your system may prevent it from counting steps reliably. Allow the app to work in the background.</string>

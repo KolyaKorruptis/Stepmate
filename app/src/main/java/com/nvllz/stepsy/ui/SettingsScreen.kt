@@ -1,5 +1,11 @@
 package com.nvllz.stepsy.ui
 
+import com.nvllz.stepsy.util.TrackingAccess.Ask
+import com.nvllz.stepsy.util.TrackingAccess
+import com.nvllz.stepsy.util.NotificationChannels
+import com.nvllz.stepsy.service.MotionService
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.OutlinedTextField
 import android.content.Context
 import android.app.Activity
@@ -115,6 +121,27 @@ fun SettingsScreen(onBack: () -> Unit) {
 
     var activeDialog by remember { mutableStateOf<SettingsDialogState?>(null) }
     val toast = LocalToast.current
+
+    var notificationTick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        notificationTick++
+        onPauseOrDispose { }
+    }
+    val stepNotificationOn = remember(notificationTick) {
+        !NotificationChannels.isBlocked(ctx, MotionService.STEP_CHANNEL_ID)
+    }
+    val askNotifications = rememberNotificationAsk { result ->
+        when (result) {
+            Ask.GRANTED -> ctx.startService(Intent(ctx, MotionService::class.java).setAction("UPDATE_NOTIFICATION"))
+            Ask.BLOCKED -> TrackingAccess.open(
+                ctx,
+                TrackingAccess.notificationSettingsIntent(ctx),
+                TrackingAccess.appSettingsIntent(ctx),
+            )
+            else -> Unit
+        }
+        notificationTick++
+    }
     val pauseOptionsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -208,6 +235,21 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 Intent(ctx, TileDialogActivity::class.java).putExtra(TileDialogActivity.EXTRA_FROM_APP, true)
                             )
                         }
+                    },
+                )
+
+                SettingDivider()
+
+                SwitchSetting(
+                    title = stringResource(R.string.step_notification_title),
+                    summary = stringResource(R.string.step_notification_summary),
+                    icon = R.drawable.ic_notifications_active,
+                    checked = stepNotificationOn,
+                    onCheckedChange = { on ->
+                        // Android decides whether the notification shows: ask for the permission
+                        // if it is missing, otherwise open the channel settings.
+                        if (on && TrackingAccess.notificationPermissionMissing(ctx)) askNotifications()
+                        else NotificationChannels.open(ctx, MotionService.STEP_CHANNEL_ID)
                     },
                 )
 

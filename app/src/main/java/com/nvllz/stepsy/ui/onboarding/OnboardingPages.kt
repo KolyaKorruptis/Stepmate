@@ -1,6 +1,5 @@
 package com.nvllz.stepsy.ui.onboarding
 
-import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -315,10 +314,6 @@ internal fun AccessPage(
     stepsAsk: Int,
     onAllowSteps: () -> Unit,
     onOpenAppSettings: () -> Unit,
-    notificationsOn: Boolean,
-    notificationsBlocked: Boolean,
-    onAllowNotifications: () -> Unit,
-    onOpenNotificationSettings: () -> Unit,
     batteryExempt: Boolean,
     batteryTried: Boolean,
     batteryRoute: Int,
@@ -327,7 +322,6 @@ internal fun AccessPage(
 ) {
     val blocked = stepsAsk == Ask.BLOCKED.ordinal
     val denied = stepsAsk == Ask.DENIED.ordinal
-    val showNotifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     PageScaffold(
         body = {
             PageText(
@@ -355,26 +349,6 @@ internal fun AccessPage(
                             else -> onAllowSteps
                         },
                         trailing = { StatusMark(granted) },
-                    )
-                    SettingDivider()
-                }
-                if (showNotifications) {
-                    SettingRow(
-                        title = stringResource(R.string.section_notifications),
-                        summary = stringResource(
-                            when {
-                                notificationsOn -> R.string.onboarding_reminders_on
-                                notificationsBlocked -> R.string.onboarding_reminders_blocked
-                                else -> R.string.onboarding_reminders_summary
-                            },
-                        ),
-                        icon = R.drawable.ic_notifications_active,
-                        onClick = when {
-                            notificationsOn -> null
-                            notificationsBlocked -> onOpenNotificationSettings
-                            else -> onAllowNotifications
-                        },
-                        trailing = { StatusMark(notificationsOn) },
                     )
                     SettingDivider()
                 }

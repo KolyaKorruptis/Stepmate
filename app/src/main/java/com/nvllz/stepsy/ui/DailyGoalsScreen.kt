@@ -1,7 +1,6 @@
 package com.nvllz.stepsy.ui
 
 import com.nvllz.stepsy.ui.components.Eyebrow
-import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -27,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,24 +49,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.service.MotionService
-import com.nvllz.stepsy.ui.components.ChoiceDialog
 import com.nvllz.stepsy.ui.components.CountText
 import com.nvllz.stepsy.ui.components.Panel
 import com.nvllz.stepsy.ui.components.SegmentedSelector
 import com.nvllz.stepsy.ui.components.ScreenHeader
-import com.nvllz.stepsy.ui.components.SectionLabel
-import com.nvllz.stepsy.ui.components.SettingDivider
-import com.nvllz.stepsy.ui.components.SettingGroup
-import com.nvllz.stepsy.ui.components.SettingRow
 import com.nvllz.stepsy.ui.components.StepsyDialog
 import com.nvllz.stepsy.util.AppPreferences
-import com.nvllz.stepsy.util.NotificationChannels
 import com.nvllz.stepsy.util.Util
 import com.nvllz.stepsy.util.WidgetManager
 import kotlinx.coroutines.flow.Flow
@@ -82,30 +71,11 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
     val goal by prefsState({ AppPreferences.dailyGoalTargetFlow() }, { AppPreferences.dailyGoalTarget })
     val steps by prefsState({ AppPreferences.stepsFlow() }, { AppPreferences.steps })
 
-    var blocked by remember { mutableStateOf(blockedChannels(ctx)) }
-    val notificationOff = blocked[MotionService.STEP_CHANNEL_ID] == true
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                blocked = blockedChannels(ctx)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
     var editingGoal by rememberSaveable { mutableStateOf(false) }
-    var choosingProgress by rememberSaveable { mutableStateOf(false) }
-    var soundAlerts by rememberSaveable { mutableStateOf(false) }
     fun pushNotification() {
         ctx.startService(Intent(ctx, MotionService::class.java).apply {
             action = "UPDATE_NOTIFICATION"
         })
-    }
-
-    fun openChannel(channel: String) {
-        NotificationChannels.open(ctx, channel)
     }
 
     fun setGoal(value: Int) {
@@ -125,52 +95,6 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             GoalHero(goal = goal, onEdit = { editingGoal = true }, onPick = ::setGoal)
 
-            SectionLabel(stringResource(R.string.section_notifications))
-            SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.step_notification_title),
-                    summary = stringResource(
-                        if (notificationOff) R.string.live_notification_off else R.string.live_steps_only,
-                    ),
-                    icon = R.drawable.ic_progress,
-                    onClick = { choosingProgress = true },
-                )
-                SettingDivider()
-                SettingRow(
-                    title = stringResource(R.string.notification_settings_row),
-                    summary = stringResource(R.string.notification_settings_summary),
-                    icon = R.drawable.ic_settings,
-                    onClick = { soundAlerts = true },
-                )
-            }
-
-            if (soundAlerts) {
-                StepsyDialog(
-                    title = stringResource(R.string.notification_settings_row),
-                    onDismiss = { soundAlerts = false },
-                    confirmText = null,
-                    dismissText = null,
-                ) {
-                    SettingGroup {
-                        val channels = listOf(
-                            MotionService.STEP_CHANNEL_ID to R.string.notification_category_steps_day,
-                        )
-                        channels.forEachIndexed { index, (channel, name) ->
-                            if (index > 0) SettingDivider()
-                            SettingRow(
-                                title = stringResource(name),
-                                summary = if (blocked[channel] == true) {
-                                    stringResource(R.string.channel_blocked)
-                                } else {
-                                    null
-                                },
-                                onClick = { openChannel(channel) },
-                            )
-                        }
-                    }
-                }
-            }
-
             Spacer(Modifier.navigationBarsPadding().height(24.dp))
         }
     }
@@ -186,22 +110,6 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
         )
     }
 
-    if (choosingProgress) {
-        val off = stringResource(R.string.live_notification_off)
-        val stepsOnly = stringResource(R.string.live_steps_only)
-        ChoiceDialog(
-            title = stringResource(R.string.step_notification_title),
-            options = listOf(0 to off, 1 to stepsOnly),
-            selected = if (notificationOff) 0 else 1,
-            onSelect = { choice ->
-                choosingProgress = false
-                // Showing or hiding the notification is Android's call: open its channel settings
-                // when the choice differs from the current state.
-                if ((choice == 0) != notificationOff) openChannel(MotionService.STEP_CHANNEL_ID)
-            },
-            onDismiss = { choosingProgress = false },
-        )
-    }
 }
 
 @Composable
@@ -209,9 +117,6 @@ private fun <T> prefsState(flow: () -> Flow<T>, initial: () -> T): State<T> {
     val remembered = remember { flow() }
     return remembered.collectAsStateWithLifecycle(initialValue = remember { initial() })
 }
-
-private fun blockedChannels(ctx: Context): Map<String, Boolean> =
-    listOf(MotionService.STEP_CHANNEL_ID).associateWith { NotificationChannels.isBlocked(ctx, it) }
 
 private fun Float.toPercent(): Int = (this * 100).roundToInt()
 

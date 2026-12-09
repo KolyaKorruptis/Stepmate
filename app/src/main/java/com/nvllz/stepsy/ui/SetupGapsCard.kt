@@ -11,14 +11,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,17 +22,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nvllz.stepsy.R
@@ -50,14 +39,13 @@ import com.nvllz.stepsy.util.TrackingAccess.Ask
 import kotlinx.coroutines.launch
 
 private enum class Gap(val id: String) {
-    ACTIVITY("activity"), BATTERY("battery"), NOTIFICATIONS("notifications")
+    ACTIVITY("activity"), BATTERY("battery")
 }
 
 private fun missingGaps(ctx: android.content.Context): List<Gap> = buildList {
     if (!TrackingAccess.hasStepSensor(ctx)) return@buildList
     if (TrackingAccess.stepPermissionMissing(ctx)) add(Gap.ACTIVITY)
     if (!TrackingAccess.batteryExempt(ctx)) add(Gap.BATTERY)
-    if (TrackingAccess.notificationPermissionMissing(ctx)) add(Gap.NOTIFICATIONS)
 }
 
 @Composable
@@ -82,29 +70,9 @@ internal fun SetupGapsCard() {
         if (result == Ask.BLOCKED) TrackingAccess.open(ctx, TrackingAccess.appSettingsIntent(ctx))
         resumeTick++
     }
-    val askNotifications = rememberNotificationAsk { result ->
-        if (result == Ask.BLOCKED) {
-            TrackingAccess.open(
-                ctx,
-                TrackingAccess.notificationSettingsIntent(ctx),
-                TrackingAccess.appSettingsIntent(ctx),
-            )
-        }
-        resumeTick++
-    }
     val batteryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         resumeTick++
     }
-
-    fun dismissNotifications() {
-        scope.launch {
-            AppPreferences.dataStore.edit { prefs ->
-                prefs[AppPreferences.PreferenceKeys.SETUP_CARD_DISMISSED] = dismissed + Gap.NOTIFICATIONS.id
-            }
-        }
-    }
-
-    val closeLabel = stringResource(R.string.onboarding_card_dismiss)
 
     AnimatedVisibility(
         visible = gaps.isNotEmpty(),
@@ -139,26 +107,6 @@ internal fun SetupGapsCard() {
                                 onClick = {
                                     TrackingAccess.launchFirst(TrackingAccess.batteryIntents(ctx)) {
                                         batteryLauncher.launch(it)
-                                    }
-                                },
-                            )
-                            Gap.NOTIFICATIONS -> SettingRow(
-                                title = stringResource(R.string.section_notifications),
-                                summary = stringResource(R.string.onboarding_reminders_summary),
-                                icon = R.drawable.ic_notifications_active,
-                                onClick = askNotifications,
-                                trailing = {
-                                    Box(
-                                        Modifier.size(40.dp).clip(CircleShape)
-                                            .clickable(role = Role.Button, onClick = ::dismissNotifications)
-                                            .semantics { contentDescription = closeLabel },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            painterResource(R.drawable.ic_x), null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(18.dp),
-                                        )
                                     }
                                 },
                             )
