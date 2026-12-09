@@ -64,6 +64,10 @@ data class ChartData(
     val dates: List<LocalDate>, val past7: Boolean, val weekdayAverages: Boolean = false,
     val kind: ChartKind = if (weekdayAverages) ChartKind.WEEKDAYS else ChartKind.DAYS,
     val targets: List<Selection?> = emptyList(),
+    /** First day of the period shown; null when the chart can't page back (all time). */
+    val from: LocalDate? = dates.firstOrNull(),
+    /** How many periods back from the selection this chart is. */
+    val shift: Int = 0,
 )
 
 /** The kind of bars [loadOverTime] uses for a long range. */
@@ -201,21 +205,27 @@ fun loadSummary(ctx: Context, sel: Selection, picked: LocalDate?, live: Int): Su
     return Summary(header, total, db.avgSteps(dates.first, dates.second), goalDays)
 }
 
-fun loadChart(ctx: Context, past7: Boolean, selected: LocalDate, live: Int): ChartData {
+fun loadChart(ctx: Context, past7: Boolean, selected: LocalDate, live: Int, weeksBack: Int = 0): ChartData {
     val start = Util.calendar.apply {
-        if (past7) add(Calendar.DAY_OF_YEAR, -6) else {
+        if (past7) add(Calendar.DAY_OF_YEAR, -6 - 7 * weeksBack) else {
             timeInMillis = Util.dateStringToCalendarMillis(selected.toString())
             firstDayOfWeek = Util.firstDayOfWeek
             set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
+            add(Calendar.DAY_OF_YEAR, -7 * weeksBack)
         }
     }
     val days = (0 until 7).map { (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, it) } }
     val dates = days.map(Util::calendarToDateString)
     val byDate = Database.getInstance(ctx).getEntries(dates.first(), dates.last()).associate { it.date to it.steps }
     val today = Util.todayDateString()
+    val range = ctx.getString(R.string.week_display_range, localDate(days.first().time, "MMMd"), localDate(days.last().time, "MMMd"))
     return ChartData(
-        header = if (past7) ctx.getString(R.string.header_7d) else ctx.getString(R.string.week_display_format, start.get(Calendar.WEEK_OF_YEAR)),
-        range = ctx.getString(R.string.week_display_range, localDate(days.first().time, "MMMd"), localDate(days.last().time, "MMMd")),
+        header = when {
+            past7 && weeksBack > 0 -> range
+            past7 -> ctx.getString(R.string.header_7d)
+            else -> ctx.getString(R.string.week_display_format, start.get(Calendar.WEEK_OF_YEAR))
+        },
+        range = if (past7 && weeksBack > 0) "" else range,
         values = dates.map { if (it == today) live else byDate[it] ?: 0 },
         labels = days.map { it.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()).orEmpty() },
         dates = dates.map(LocalDate::parse),
@@ -223,22 +233,14 @@ fun loadChart(ctx: Context, past7: Boolean, selected: LocalDate, live: Int): Cha
     )
 }
 
-fun loadWeekdayAverages(ctx: Context, sel: Selection): ChartData {
+fun loadWeekdayAverages(ctx: Context, sel: Selection, shift: Int = 0): ChartData {
     val db = Database.getInstance(ctx)
-    val dates = selectionDateRange(sel, db)
-    val header = when (sel) {
-        is Selection.Month -> monthTitle(sel.year, sel.month)
-        is Selection.Year -> ctx.getString(R.string.daily_average_title)
-        is Selection.Range -> if (
-            sel.range == StepRange.ALL ||
-            sel.range == StepRange.MONTH ||
-            sel.range == StepRange.THIRTY
-        ) ctx.getString(R.string.daily_average_title) else ctx.getString(sel.range.header)
-    }
+    val period = periodRange(sel, db, shift)
+    val dates = period.first.toString() to period.second.toString()
+    val header = ctx.getString(R.string.daily_average_title)
     val firstDow = Util.firstDayOfWeek
     val sums = LongArray(7)
     val counts = IntArray(7)
-    var dayCount = 0
     db.getEntries(dates.first, dates.second).forEach { entry ->
         val date = LocalDate.parse(entry.date)
         val dowIso = date.dayOfWeek.value
@@ -247,7 +249,6 @@ fun loadWeekdayAverages(ctx: Context, sel: Selection): ChartData {
             sums[offset] += entry.steps
             counts[offset]++
         }
-        dayCount++
     }
     val values = (0 until 7).map { i ->
         if (counts[i] > 0) (sums[i] / counts[i]).toInt() else 0
@@ -260,12 +261,13 @@ fun loadWeekdayAverages(ctx: Context, sel: Selection): ChartData {
     }
     return ChartData(
         header = header,
-        range = ctx.resources.getQuantityString(R.plurals.days_with_count, dayCount, dayCount),
+        range = periodLabel(ctx, sel, period),
         values = values,
         labels = labels,
         dates = emptyList(),
         past7 = false,
         weekdayAverages = true,
+        from = period.first.takeIf { pagesBack(sel) },
     )
 }
 
@@ -273,9 +275,9 @@ fun loadWeekdayAverages(ctx: Context, sel: Selection): ChartData {
  * A long range over time: the weeks of a month, the months of a year, the years of all time
  * (each bar the daily average of the days recorded in it), or the single days of the past 30 days.
  */
-fun loadOverTime(ctx: Context, sel: Selection): ChartData {
+fun loadOverTime(ctx: Context, sel: Selection, shift: Int = 0): ChartData {
     val db = Database.getInstance(ctx)
-    val (from, to) = selectionDateRange(sel, db).let { LocalDate.parse(it.first) to LocalDate.parse(it.second) }
+    val (from, to) = periodRange(sel, db, shift)
     val today = Util.logicalToday()
     val byDate = db.getEntries(from.toString(), to.toString())
         .mapNotNull { e -> runCatching { LocalDate.parse(e.date) }.getOrNull()?.let { it to e.steps } }.toMap()
@@ -289,9 +291,10 @@ fun loadOverTime(ctx: Context, sel: Selection): ChartData {
     return when (overTimeKind(sel)) {
         ChartKind.DAYS -> {
             val days = generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.toList()
+            val range = ctx.getString(R.string.week_display_range, date(from, "MMMd"), date(to, "MMMd"))
             ChartData(
-                header = ctx.getString(R.string.header_30d),
-                range = ctx.getString(R.string.week_display_range, date(from, "MMMd"), date(to, "MMMd")),
+                header = if (shift > 0) range else ctx.getString(R.string.header_30d),
+                range = if (shift > 0) "" else range,
                 values = days.map { byDate[it] ?: 0 }, labels = days.map { it.dayOfMonth.toString() },
                 dates = days, past7 = false, kind = ChartKind.DAYS,
             )
@@ -328,8 +331,41 @@ fun loadOverTime(ctx: Context, sel: Selection): ChartData {
                 values = years.map { average(LocalDate.of(it, 1, 1), LocalDate.of(it, 12, 31)) },
                 labels = years.map { it.toString() },
                 dates = years.map { LocalDate.of(it, 1, 1) }, past7 = false, kind = ChartKind.YEARS,
-                targets = years.map { Selection.Year(it) },
+                targets = years.map { Selection.Year(it) }, from = null,
             )
         }
+    }
+}
+
+/** Whether the chart for [sel] can page to earlier periods (everything but all time). */
+private fun pagesBack(sel: Selection) = !(sel is Selection.Range && sel.range == StepRange.ALL)
+
+/** The dates of [sel], moved [shift] periods back (months, years, 30 or 7 days, weeks). */
+private fun periodRange(sel: Selection, db: Database, shift: Int): Pair<LocalDate, LocalDate> {
+    val (a, b) = selectionDateRange(sel, db).let { LocalDate.parse(it.first) to LocalDate.parse(it.second) }
+    if (shift == 0) return a to b
+    fun month(m: YearMonth) = m.minusMonths(shift.toLong()).let { it.atDay(1) to it.atEndOfMonth() }
+    return when (sel) {
+        is Selection.Month -> month(YearMonth.of(sel.year, sel.month))
+        is Selection.Year -> LocalDate.of(sel.year - shift, 1, 1) to LocalDate.of(sel.year - shift, 12, 31)
+        is Selection.Range -> when (sel.range) {
+            StepRange.MONTH -> month(YearMonth.from(a))
+            StepRange.THIRTY -> a.minusDays(30L * shift) to b.minusDays(30L * shift)
+            StepRange.SEVEN, StepRange.WEEK -> a.minusWeeks(shift.toLong()) to b.minusWeeks(shift.toLong())
+            else -> a to b
+        }
+    }
+}
+
+/** How a chart title names the period: a month, a year, a date range or a span of years. */
+private fun periodLabel(ctx: Context, sel: Selection, period: Pair<LocalDate, LocalDate>): String {
+    val (a, b) = period
+    fun date(d: LocalDate) = localDate(Date(Util.dateStringToCalendarMillis(d.toString())), "MMMd")
+    return when {
+        sel is Selection.Month || (sel is Selection.Range && sel.range == StepRange.MONTH) -> monthTitle(a.year, a.monthValue)
+        sel is Selection.Year -> a.year.toString()
+        sel is Selection.Range && sel.range == StepRange.ALL ->
+            if (a.year == b.year) "${a.year}" else ctx.getString(R.string.week_display_range, "${a.year}", "${b.year}")
+        else -> ctx.getString(R.string.week_display_range, date(a), date(b))
     }
 }

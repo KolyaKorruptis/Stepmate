@@ -16,10 +16,6 @@
         <item quantity="one">%1$s step</item>
         <item quantity="other">%1$s steps</item>
     </plurals>
-    <plurals name="days_with_count">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
-    </plurals>
 
     <!-- Screen: Home -->
     <string name="header_week">This week</string>

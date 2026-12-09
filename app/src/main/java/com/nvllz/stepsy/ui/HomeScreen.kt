@@ -23,6 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -117,13 +120,16 @@ internal fun HomeScreen(
         selection != Selection.Range(StepRange.SEVEN) &&
         selection != Selection.Range(StepRange.WEEK)
     var weekdayChart by remember { mutableStateOf(loadWeekdayChart(ctx)) }
-    val chartBase = rememberRefreshed(pickedDay, selectedDate, selection, version, weekdayChart) {
+    // Swiping pages the chart alone through earlier periods; anything else brings it back.
+    var chartOffset by remember(selection, pickedDay, weekdayChart) { mutableIntStateOf(0) }
+    var chartSlide by remember(selection, pickedDay, weekdayChart) { mutableIntStateOf(0) }
+    val chartBase = rememberRefreshed(pickedDay, selectedDate, selection, version, weekdayChart, chartOffset) {
         when {
-            dailyAvgMode && weekdayChart -> loadWeekdayAverages(ctx, selection)
-            dailyAvgMode -> loadOverTime(ctx, selection)
-            pickedDay == null && selection == Selection.Range(StepRange.WEEK) -> loadChart(ctx, false, today, 0)
-            else -> loadChart(ctx, effDay == null, selectedDate, 0)
-        }
+            dailyAvgMode && weekdayChart -> loadWeekdayAverages(ctx, selection, chartOffset)
+            dailyAvgMode -> loadOverTime(ctx, selection, chartOffset)
+            pickedDay == null && selection == Selection.Range(StepRange.WEEK) -> loadChart(ctx, false, today, 0, chartOffset)
+            else -> loadChart(ctx, effDay == null, selectedDate, 0, chartOffset)
+        }.copy(shift = chartOffset)
     }
     val chart = remember(chartBase, steps) {
         val i = if (chartBase.kind == ChartKind.DAYS) chartBase.dates.indexOf(today) else -1
@@ -296,7 +302,8 @@ internal fun HomeScreen(
                     var chartLabelShown by remember { mutableStateOf("") }
                     if (chart.weekdayAverages || !chart.past7 || effDay == null) {
                         chartLabelShown = when {
-                            chart.kind != ChartKind.DAYS || effDay != null -> "${chart.header} · ${chart.range}"
+                            chart.range.isEmpty() -> chart.header
+                            chart.kind != ChartKind.DAYS || effDay != null || chart.shift > 0 -> "${chart.header} · ${chart.range}"
                             else -> chart.header
                         }
                     }
@@ -326,16 +333,40 @@ internal fun HomeScreen(
                             )
                         }
                     }
-                    // A different number or kind of bars starts a fresh chart instead of morphing the old bars.
-                    key(chart.kind, chart.values.size) { StepsBarChart(
-                        values = chart.values, labels = chart.labels,
+                    val canBack by rememberUpdatedState(chart.from?.let { it > minDate } ?: false)
+                    val canForward by rememberUpdatedState(chartOffset > 0)
+                    val swipeDistance = with(LocalDensity.current) { 48.dp.toPx() }
+                    AnimatedContent(
+                        targetState = chart,
+                        // A new period or kind of bars slides or fades in; live step updates just redraw.
+                        contentKey = { it.kind to it.from },
+                        transitionSpec = {
+                            val dir = chartSlide
+                            if (dir == 0) fadeIn(tween(150)).togetherWith(fadeOut(tween(150)))
+                            else (slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { if (dir < 0) -it else it } + fadeIn(tween(200)))
+                                .togetherWith(slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { if (dir < 0) it else -it } + fadeOut(tween(180)))
+                        },
+                        label = "chartPage",
+                        // Keyed like the offset state, so the gesture always updates the current one.
+                        modifier = Modifier.fillMaxWidth().weight(1f).pointerInput(selection, pickedDay, weekdayChart) {
+                            var dragged = 0f
+                            detectHorizontalDragGestures(
+                                onDragStart = { dragged = 0f },
+                                onDragEnd = {
+                                    if (dragged > swipeDistance && canBack) { chartSlide = -1; chartOffset++ }
+                                    else if (dragged < -swipeDistance && canForward) { chartSlide = 1; chartOffset-- }
+                                },
+                            ) { change, dx -> change.consume(); dragged += dx }
+                        },
+                    ) { c -> StepsBarChart(
+                        values = c.values, labels = c.labels,
                         goal = if (goal > 0) goal else 0,
-                        selectedIndex = pickedDay?.let { chart.dates.indexOf(it) }?.takeIf { it >= 0 },
-                        boldIndex = if (dayView) chart.dates.indexOf(pickedDay ?: today).takeIf { it >= 0 } else null,
+                        selectedIndex = pickedDay?.let { c.dates.indexOf(it) }?.takeIf { it >= 0 },
+                        boldIndex = if (dayView) c.dates.indexOf(pickedDay ?: today).takeIf { it >= 0 } else null,
                         revealInstant = chartRevealed,
                         onReveal = { chartRevealed = true },
                         onBarClick = { i ->
-                            val target = chart.targets.getOrNull(i)
+                            val target = c.targets.getOrNull(i)
                             when {
                                 target is Selection.Month -> {
                                     selection = target
@@ -349,7 +380,7 @@ internal fun HomeScreen(
                                     selectedDate = if (target.year == today.year) today else LocalDate.of(target.year, 12, 31)
                                     scrollToTop(fast = true)
                                 }
-                                else -> chart.dates.getOrNull(i)?.let { d ->
+                                else -> c.dates.getOrNull(i)?.let { d ->
                                     if (!d.isAfter(today)) {
                                         selectedDate = d; pickedDay = d
                                         scrollToTop(fast = true)
@@ -357,7 +388,7 @@ internal fun HomeScreen(
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        modifier = Modifier.fillMaxSize(),
                     ) }
                 }
 
