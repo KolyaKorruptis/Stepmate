@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -135,10 +136,16 @@ internal fun HomeScreen(
     val chartBase = rememberRefreshed(pickedDay, selectedDate, selection, version, weekdayChart) { loadChartPage(0) }
     val chart = remember(chartBase, steps) { withLiveToday(chartBase) }
     val minDate = remember { firstEntryDate(ctx) }
-    // Swiping pages the chart alone through other periods, like the calendar; a new selection starts over.
+    // Swiping pages the chart alone through other periods, like the calendar; a new selection starts over,
+    // while switching between bars over time and weekdays keeps the period in view.
+    var chartShift by remember(selection, pickedDay) { mutableIntStateOf(0) }
     val chartPager = remember(chartBase.kind, chartBase.from, chartBase.until, dailyAvgMode, minDate) {
         val (back, forward) = chartPaging(selection, dailyAvgMode, chartBase.from, chartBase.until, minDate, today)
-        ChartPager(back, PagerState(currentPage = back) { back + forward + 1 }, chartBase.kind)
+        val start = (back - chartShift).coerceIn(0, back + forward)
+        ChartPager(back, PagerState(currentPage = start) { back + forward + 1 }, chartBase.kind)
+    }
+    LaunchedEffect(chartPager) {
+        snapshotFlow { chartPager.state.settledPage }.collect { chartShift = chartPager.back - it }
     }
     val calendarSteps = remember(dayTotals, steps) { dayTotals + (today to steps) }
 
