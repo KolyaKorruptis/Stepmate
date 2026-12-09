@@ -37,6 +37,8 @@ import com.nvllz.stepsy.ui.onboarding.OnboardingFlow
 import com.nvllz.stepsy.ui.theme.StepsyTheme
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.BackupScheduler
+import com.nvllz.stepsy.util.Database
+import com.nvllz.stepsy.util.WidgetManager
 import com.nvllz.stepsy.util.resumeCounting
 import com.nvllz.stepsy.util.TrackingAccess
 import com.nvllz.stepsy.util.Util
@@ -144,8 +146,19 @@ internal class MainActivity : AppCompatActivity() {
                                 toast.show(ctx.getString(R.string.step_counting_resumed), ToastKind.SUCCESS)
                             },
                             onUpdateSteps = { n ->
-                                ContextCompat.startForegroundService(ctx, Intent(ctx, MotionService::class.java)
-                                    .putExtra("MANUAL_STEP_COUNT_CHANGE", true).putExtra(MotionService.KEY_STEPS, n))
+                                if (canTrack) {
+                                    ContextCompat.startForegroundService(ctx, Intent(ctx, MotionService::class.java)
+                                        .putExtra("MANUAL_STEP_COUNT_CHANGE", true).putExtra(MotionService.KEY_STEPS, n))
+                                } else {
+                                    // Without step access the service doesn't run and the screen shows a fixed
+                                    // snapshot: save the edit here and take a fresh snapshot.
+                                    val today = Util.todayDateString()
+                                    Database.getInstance(ctx).addEntry(today, n)
+                                    AppPreferences.date = today
+                                    AppPreferences.steps = n
+                                    WidgetManager.updateAllWidgets(ctx, n, immediate = true)
+                                    snapshotTick++
+                                }
                             },
                             onOpen = { cls, _ -> startActivity(Intent(ctx, cls)) },
                             stepsBlocked = stepsBlocked,
