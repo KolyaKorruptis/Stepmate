@@ -1,0 +1,5 @@
+- Swiping the chart now moves the whole screen to that period, not just the chart
+- Tapping a day in the calendar scrolls up to it
+- Large step counts shrink to fit inside the goal ring
+- All ranges fit in the range bar without scrolling
+- The edit dialog names the day, like "Wed 2 Dec"

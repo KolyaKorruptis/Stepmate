@@ -1,4 +1,5 @@
 <div align="center">
+  <img src="images/logo.svg" width="120" alt="Stepmate logo: a blue running shoe">
   <h1>Stepmate</h1>
 </div>
 
