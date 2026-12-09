@@ -303,7 +303,6 @@ internal fun HomeScreen(
                             PillSelector(
                                 options = listOf(
                                     false to stringResource(when (unitShown) {
-                                        ChartKind.DAYS -> R.string.chart_by_days
                                         ChartKind.WEEKS -> R.string.chart_by_weeks
                                         ChartKind.MONTHS -> R.string.chart_by_months
                                         else -> R.string.chart_by_years

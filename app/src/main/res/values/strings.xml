@@ -21,7 +21,6 @@
     <string name="header_week">This week</string>
     <string name="header_month">This month</string>
     <string name="header_7d">Past 7 days</string>
-    <string name="header_30d">Past 30 days</string>
     <string name="header_year">Year %1$d</string>
     <string name="header_all_time">Overall</string>
     <string name="label_today">Today</string>
@@ -29,8 +28,6 @@
     <string name="label_year">Year</string>
     <string name="label_week">Week</string>
     <string name="label_month">Month</string>
-    <string name="label_7d">7 days</string>
-    <string name="label_30d">30 days</string>
     <string name="label_all_time">All time</string>
     <string name="week_display_format">Week %1$d</string>
     <string name="filters_title">Visible filters</string>
@@ -46,7 +43,6 @@
     <string name="steps_updated">Step count updated</string>
 
     <string name="daily_average_title">Daily average</string>
-    <string name="chart_by_days">Days</string>
     <string name="chart_by_weeks">Weeks</string>
     <string name="chart_by_months">Months</string>
     <string name="chart_by_years">Years</string>
