@@ -258,16 +258,25 @@ internal fun HomeScreen(
                         val day = pickedDay
                         if (live) headerShown = if (day != null) dayHeader(day) else s.header
 
+                        var ringLive by remember { mutableStateOf(dayView) }
+                        if (live) ringLive = dayView
+
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Eyebrow(headerShown, Modifier.padding(bottom = 4.dp))
-                            CountText(
-                                s.steps,
-                                Util::formatSteps,
-                                MaterialTheme.typography.displayLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                                Modifier.clip(MaterialTheme.shapes.medium).clickable(enabled = editable) { editSteps = true },
-                                duration = CountTextDefaultDuration,
-                            )
-                            Eyebrow(ctx.resources.getQuantityString(R.plurals.steps_word, s.steps))
+                            // Day views only. The ring has a fixed size: counts above four digits may reach past it.
+                            Box(Modifier.fillMaxWidth().then(if (ringLive) Modifier.height(RingSize) else Modifier), contentAlignment = Alignment.Center) {
+                                if (ringLive) StepRing(s.steps, goal, 12.dp, Modifier.size(RingSize))
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Eyebrow(headerShown, Modifier.padding(bottom = 4.dp))
+                                    CountText(
+                                        s.steps,
+                                        Util::formatSteps,
+                                        MaterialTheme.typography.displayLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                                        Modifier.clip(MaterialTheme.shapes.medium).clickable(enabled = editable) { editSteps = true },
+                                        duration = CountTextDefaultDuration,
+                                    )
+                                    Eyebrow(ctx.resources.getQuantityString(R.plurals.steps_word, s.steps))
+                                }
+                            }
                             if (goal > 0) {
                                 Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
                                     androidx.compose.animation.AnimatedVisibility(goalDaysLive, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
@@ -477,3 +486,4 @@ private fun TopBar(
     }
 }
 
+private val RingSize = 200.dp
