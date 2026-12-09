@@ -1,0 +1,3 @@
+- New app icon: a running shoe
+- The step notification switch is now in Settings > General
+- Setup no longer asks for notification permission
