@@ -4,7 +4,7 @@
 <li>Months, years and all time over time (daily averages per week, month or year) or by weekday</li>
 <li>A daily goal: a ring around the step count fills up as you walk, and each day is coloured by how close it came</li>
 <li>An optional notification with today's step count</li>
-<li>Home screen widgets for today's steps and the goal ring</li>
+<li>Home screen widgets for today's steps and the goal ring, with an optional transparent background and white or black text</li>
 <li>A Quick Settings tile to pause and resume counting</li>
 <li>Automatic daily or weekly backups, backups on demand and CSV export; imports Stepmate and Stepsy backups and CSV files</li>
 <li>Optional filtering of steps detected while cycling or riding in a car or bus (needs Google Play Services, works offline)</li>

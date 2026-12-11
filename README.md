@@ -23,7 +23,7 @@ Stepmate brings together two step counters, and its name says so: the simplicity
 - **Over time or by weekday**: a month shows its weeks, a year its months and all time its years, each as a daily average. Or see which weekdays you walk most.
 - **Daily goal**: a ring around the step count fills up as you walk, and each day is coloured by how close it came to your goal: red, orange and yellow below it, green when you reach it, then turquoise, blue, purple and magenta up to three times your goal.
 - **Notification** with today's step count, if you want one.
-- **Widgets**: today's step count, or the goal ring.
+- **Widgets**: today's step count, or the goal ring, each with an optional transparent background and white or black text.
 - **Quick Settings tile** to pause and resume counting.
 - **Backups**: automatic daily or weekly backups to a folder of your choice, backups on demand, and CSV export. Stepmate can import its own backups, Stepsy backups and CSV files.
 - **Fits your phone**: Material You colours, light and dark theme, and dates and the first day of the week as set on your phone.
@@ -36,8 +36,8 @@ Stepmate brings together two step counters, and its name says so: the simplicity
   <img src="images/3.png" width="31%" alt="A year: the daily average of each month" />
 </div>
 <div align="center">
-  <img src="images/4.png" width="31%" alt="Daily goal" />
-  <img src="images/5.png" width="31%" alt="Settings" />
+  <img src="images/4.png" width="31%" alt="The menu: pause, daily goal, personal details, theme, settings and about" />
+  <img src="images/5.png" width="31%" alt="Personal details: height and a step length calculated from it" />
   <img src="images/6.png" width="31%" alt="Backup" />
 </div>
 

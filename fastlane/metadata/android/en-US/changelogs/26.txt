@@ -1,0 +1,5 @@
+- Daily goal, personal details, theme and pausing are now in the menu, as quick dialogs
+- The step length says whether it's calculated from your height or set by hand
+- Widgets can have a transparent background and white or black text: long-press a widget to set it
+- The Steps widget is square like the goal ring, which drops the percentage
+- The range bar uses the full width
