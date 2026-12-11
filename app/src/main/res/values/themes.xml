@@ -15,6 +15,12 @@
     </style>
 
     <!-- Tile service dialog -->
+    <!-- Shows the wallpaper behind the widget preview. -->
+    <style name="Theme.stepsy.WidgetSettings" parent="Theme.stepsy">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
     <style name="Theme.stepsy.Transparent" parent="Theme.stepsy">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>

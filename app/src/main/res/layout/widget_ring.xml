@@ -35,16 +35,6 @@
                 android:textColor="@color/widgetPrimary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_ring_percent"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:includeFontPadding="false"
-                android:text=""
-                android:textColor="@color/widgetSecondary"
-                android:textSize="9sp" />
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

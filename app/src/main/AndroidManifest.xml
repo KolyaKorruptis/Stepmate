@@ -154,6 +154,17 @@
         </receiver>
 
         <!-- Widgets -->
+        <activity
+            android:name=".ui.WidgetSettingsActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.stepsy.WidgetSettings">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".ui.WidgetCompactProvider"
             android:exported="true"

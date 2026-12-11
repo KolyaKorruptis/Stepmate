@@ -2,21 +2,29 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_compact_container"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
-    android:padding="8dp">
+    android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/widget_compact_steps"
+    <!-- The visible square: sized in code to the widget's shorter side. -->
+    <FrameLayout
+        android:id="@+id/widget_compact_box"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:autoSizeMaxTextSize="72sp"
-        android:autoSizeMinTextSize="12sp"
-        android:autoSizeTextType="uniform"
-        android:gravity="center"
-        android:includeFontPadding="false"
-        android:maxLines="1"
-        android:text=""
-        android:textColor="@color/widgetPrimary"
-        android:textStyle="bold" />
+        android:layout_gravity="center"
+        android:background="@drawable/widget_bg"
+        android:padding="10dp">
+
+        <TextView
+            android:id="@+id/widget_compact_steps"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:autoSizeMaxTextSize="72sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:text=""
+            android:textColor="@color/widgetPrimary"
+            android:textStyle="bold" />
+    </FrameLayout>
 </FrameLayout>

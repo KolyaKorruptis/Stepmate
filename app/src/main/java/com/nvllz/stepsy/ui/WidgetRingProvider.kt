@@ -7,12 +7,13 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
-import android.view.View
 import android.widget.RemoteViews
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.ui.components.StepColors
+import com.nvllz.stepsy.ui.components.StrongTrackColor
 import com.nvllz.stepsy.ui.components.stepRingBitmap
 import com.nvllz.stepsy.util.AppPreferences
+import com.nvllz.stepsy.util.WidgetStyle
 import java.text.NumberFormat
 
 /**
@@ -28,48 +29,52 @@ class WidgetRingProvider : AppWidgetProvider() {
         fun updateWidget(context: Context, appWidgetId: Int, steps: Int) {
             val manager = AppWidgetManager.getInstance(context)
             val side = squareSideDp(manager.getAppWidgetOptions(appWidgetId))
+            manager.updateAppWidget(appWidgetId, buildViews(context, appWidgetId, steps, side))
+        }
+
+        /** The widget as a [side] dp square. */
+        fun buildViews(context: Context, appWidgetId: Int, steps: Int, side: Float): RemoteViews {
             val diameter = side - PADDING_DP
             val goal = AppPreferences.dailyGoalTarget
             val views = RemoteViews(context.packageName, R.layout.widget_ring)
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // A square box centred in the widget, however many cells it spans.
-                views.setViewLayoutWidth(R.id.widget_ring_box, side, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.widget_ring_box, side, TypedValue.COMPLEX_UNIT_DIP)
-            }
+            squareBox(views, R.id.widget_ring_box, side)
             views.setTextViewText(R.id.widget_ring_steps, NumberFormat.getIntegerInstance().format(steps))
             views.setTextViewTextSize(R.id.widget_ring_steps, TypedValue.COMPLEX_UNIT_DIP, diameter * 0.2f)
-            if (goal > 0) {
-                val percent = NumberFormat.getPercentInstance().format(steps / goal.toDouble())
-                views.setTextViewText(R.id.widget_ring_percent, percent)
-                views.setTextViewTextSize(R.id.widget_ring_percent, TypedValue.COMPLEX_UNIT_DIP, diameter * 0.11f)
-                views.setViewVisibility(R.id.widget_ring_percent, View.VISIBLE)
-            } else {
-                views.setViewVisibility(R.id.widget_ring_percent, View.GONE)
-            }
+            val style = WidgetStyle.get(context, appWidgetId)
+            WidgetStyle.apply(style, views, R.id.widget_ring_box, R.id.widget_ring_steps)
 
             val effectiveGoal = if (goal > 0) goal else StepColors.FALLBACK_GOAL
             views.setImageViewBitmap(
                 R.id.widget_ring_image,
-                ringBitmap(context, diameter, steps / effectiveGoal.toFloat()),
+                ringBitmap(context, diameter, steps / effectiveGoal.toFloat(), strongTrack = style.transparent),
             )
             views.setOnClickPendingIntent(
                 R.id.widget_ring_container, WidgetCompactProvider.openAppIntent(context, appWidgetId),
             )
-            manager.updateAppWidget(appWidgetId, views)
+            return views
+        }
+
+        /** Sizes [box] to a [side] dp square, centred in the widget however many cells it spans. */
+        internal fun squareBox(views: RemoteViews, box: Int, side: Float) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setViewLayoutWidth(box, side, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutHeight(box, side, TypedValue.COMPLEX_UNIT_DIP)
+            }
         }
 
         /** The widget's shorter side in portrait (its width there is the minimum, its height the maximum). */
-        private fun squareSideDp(options: Bundle?): Float {
+        internal fun squareSideDp(options: Bundle?): Float {
             val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
             val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
             if (width <= 0 || height <= 0) return FALLBACK_SIDE_DP
             return minOf(width, height).toFloat().coerceAtLeast(PADDING_DP + 30f)
         }
 
-        private fun ringBitmap(context: Context, diameterDp: Float, progress: Float): Bitmap {
+        private fun ringBitmap(context: Context, diameterDp: Float, progress: Float, strongTrack: Boolean): Bitmap {
             val size = (diameterDp * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-            return stepRingBitmap(size, size * 0.09f, progress)
+            return if (strongTrack) stepRingBitmap(size, size * 0.09f, progress, StrongTrackColor)
+            else stepRingBitmap(size, size * 0.09f, progress)
         }
     }
 
@@ -83,4 +88,6 @@ class WidgetRingProvider : AppWidgetProvider() {
     ) {
         updateWidget(context, appWidgetId, AppPreferences.steps)
     }
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) = WidgetStyle.remove(context, appWidgetIds)
 }

@@ -27,6 +27,9 @@ import kotlin.math.sin
 
 private val TrackColor = Color(0x40808080)
 
+/** The track over a bare wallpaper, where the usual one all but disappears. */
+val StrongTrackColor = Color(0x80808080)
+
 /**
  * Goal progress ring: grey track, and an arc that runs through the step colour scale from red up to
  * the current count. One lap is the daily goal; beyond it, the next lap draws over the previous one.
@@ -39,18 +42,18 @@ fun StepRing(steps: Int, goal: Int, strokeWidth: Dp, modifier: Modifier = Modifi
 }
 
 /** The goal ring as a bitmap, for the "Goal ring" widget. [progress] is steps / goal. */
-fun stepRingBitmap(sizePx: Int, strokePx: Float, progress: Float): Bitmap {
+fun stepRingBitmap(sizePx: Int, strokePx: Float, progress: Float, track: Color = TrackColor): Bitmap {
     val image = ImageBitmap(sizePx, sizePx)
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(image), Size(sizePx.toFloat(), sizePx.toFloat())) {
-        drawStepRing(progress, strokePx)
+        drawStepRing(progress, strokePx, track)
     }
     return image.asAndroidBitmap()
 }
 
 /** Draws the ring centred in the draw area. [progress] is steps / goal and may exceed 1. */
-fun DrawScope.drawStepRing(progress: Float, stroke: Float) {
+fun DrawScope.drawStepRing(progress: Float, stroke: Float, track: Color = TrackColor) {
     val radius = (size.minDimension - stroke) / 2
-    drawCircle(TrackColor, radius, style = Stroke(stroke))
+    drawCircle(track, radius, style = Stroke(stroke))
     if (progress <= 0f) return
 
     val laps = floor(progress).toInt()

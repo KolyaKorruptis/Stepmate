@@ -74,6 +74,7 @@
     <string name="vehicle_filter_unavailable">Activity Recognition is unavailable on this device</string>
     <string name="unit_system">Unit system</string>
     <string name="theme">Theme</string>
+    <string name="done">Done</string>
     <string name="preference_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -234,4 +235,9 @@
     <!-- Screen: Reports -->
     <string name="widget_steps">Steps</string>
     <string name="widget_ring">Goal ring</string>
+    <string name="widget_transparent">Transparent background</string>
+    <string name="widget_text_color">Text colour</string>
+    <string name="widget_text_auto">Auto</string>
+    <string name="widget_text_white">White</string>
+    <string name="widget_text_black">Black</string>
 </resources>

@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- The visible square: sized in code to the widget's shorter side. -->
+    <!-- The visible square, as on the home screen. -->
     <FrameLayout
         android:id="@+id/widget_ring_box"
         android:layout_width="120dp"
@@ -36,16 +36,6 @@
                 android:textColor="@color/widgetPrimary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_ring_percent"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:includeFontPadding="false"
-                android:text="75%"
-                android:textColor="@color/widgetSecondary"
-                android:textSize="9sp" />
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>
