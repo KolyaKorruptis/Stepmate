@@ -1,5 +1,10 @@
 package com.nvllz.stepsy.ui.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -24,6 +29,8 @@ fun <T> SegmentedSelector(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     iconOf: ((T) -> Int)? = null,
+    /** With [iconOf]: the label under each icon, where there is room for it. */
+    iconLabels: Boolean = false,
 ) {
     val showCheck = iconOf == null && options.size <= 3
     SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth()) {
@@ -36,8 +43,20 @@ fun <T> SegmentedSelector(
                 contentPadding = if (options.size > 3) PaddingValues(horizontal = 4.dp) else SegmentedButtonDefaults.ContentPadding,
                 icon = { if (showCheck) SegmentedButtonDefaults.Icon(active) },
                 label = {
-                    if (iconOf != null) Icon(painterResource(iconOf(value)), contentDescription = label, Modifier.size(SegmentedButtonDefaults.IconSize))
-                    else Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (iconOf != null && iconLabels) {
+                        Column(Modifier.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(painterResource(iconOf(value)), contentDescription = null, Modifier.size(SegmentedButtonDefaults.IconSize))
+                            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    } else if (iconOf != null) {
+                        Icon(painterResource(iconOf(value)), contentDescription = label, Modifier.size(SegmentedButtonDefaults.IconSize))
+                    } else {
+                        // Five or more segments get tight (e.g. in a dialog): a size smaller fits "Custom".
+                        Text(
+                            label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = if (options.size > 4) MaterialTheme.typography.labelMedium else LocalTextStyle.current,
+                        )
+                    }
                 },
             )
         }

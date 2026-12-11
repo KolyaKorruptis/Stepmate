@@ -8,19 +8,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
@@ -53,9 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.service.MotionService
 import com.nvllz.stepsy.ui.components.CountText
-import com.nvllz.stepsy.ui.components.Panel
 import com.nvllz.stepsy.ui.components.SegmentedSelector
-import com.nvllz.stepsy.ui.components.ScreenHeader
 import com.nvllz.stepsy.ui.components.StepsyDialog
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.Util
@@ -64,8 +54,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/** The daily goal: a preset applies at once, Custom asks for a number; Done closes. */
 @Composable
-fun DailyGoalsScreen(onBack: () -> Unit) {
+fun DailyGoalDialog(onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val goal by prefsState({ AppPreferences.dailyGoalTargetFlow() }, { AppPreferences.dailyGoalTarget })
@@ -86,17 +77,14 @@ fun DailyGoalsScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding()) {
-        ScreenHeader(stringResource(R.string.daily_goals), onBack)
-
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        ) {
-            Spacer(Modifier.height(8.dp))
-            GoalHero(goal = goal, onEdit = { editingGoal = true }, onPick = ::setGoal)
-
-            Spacer(Modifier.navigationBarsPadding().height(24.dp))
-        }
+    StepsyDialog(
+        title = stringResource(R.string.daily_goals),
+        onDismiss = onDismiss,
+        confirmText = stringResource(R.string.done),
+        onConfirm = onDismiss,
+        dismissText = null,
+    ) {
+        GoalHero(goal = goal, onEdit = { editingGoal = true }, onPick = ::setGoal)
     }
 
     if (editingGoal) {
@@ -132,53 +120,49 @@ private fun GoalHero(goal: Int, onEdit: () -> Unit, onPick: (Int) -> Unit) {
     val selected = if (isPreset) goal else -1
     val options = presets + (-1 to custom)
 
-    Panel(
-        Modifier.clip(MaterialTheme.shapes.extraLarge).clickable(
+    Column(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).clickable(
             onClickLabel = stringResource(R.string.daily_goal_target),
             role = Role.Button,
             onClick = onEdit,
-        ),
+        ).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            Modifier.fillMaxWidth().padding(vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            var heroShownGoal by remember { mutableIntStateOf(goal) }
-            if (goal > 0) heroShownGoal = goal
-            AnimatedContent(
-                targetState = goal > 0,
-                transitionSpec = {
-                    (fadeIn(tween(250)) + scaleIn(tween(250), initialScale = 0.95f)) togetherWith fadeOut(tween(200))
-                },
-                contentAlignment = Alignment.Center,
-                label = "goalState",
-            ) { hasGoal ->
-                Column(
-                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    if (hasGoal) {
-                        CountText(
-                            heroShownGoal, Util::formatSteps,
-                            MaterialTheme.typography.displayMedium.copy(textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface),
-                        )
-                        Eyebrow(pluralStringResource(R.plurals.steps_word, heroShownGoal))
-                    } else {
-                        Text(
-                            stringResource(R.string.daily_goal_none),
-                            style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
+        var heroShownGoal by remember { mutableIntStateOf(goal) }
+        if (goal > 0) heroShownGoal = goal
+        AnimatedContent(
+            targetState = goal > 0,
+            transitionSpec = {
+                (fadeIn(tween(250)) + scaleIn(tween(250), initialScale = 0.95f)) togetherWith fadeOut(tween(200))
+            },
+            contentAlignment = Alignment.Center,
+            label = "goalState",
+        ) { hasGoal ->
+            Column(
+                Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (hasGoal) {
+                    CountText(
+                        heroShownGoal, Util::formatSteps,
+                        MaterialTheme.typography.displayMedium.copy(textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface),
+                    )
+                    Eyebrow(pluralStringResource(R.plurals.steps_word, heroShownGoal))
+                } else {
+                    Text(
+                        stringResource(R.string.daily_goal_none),
+                        style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
-            SegmentedSelector(
-                options = options,
-                selected = selected,
-                onSelect = { value -> if (value < 0) onEdit() else onPick(value) },
-                modifier = Modifier.padding(top = 16.dp),
-            )
         }
+        SegmentedSelector(
+            options = options,
+            selected = selected,
+            onSelect = { value -> if (value < 0) onEdit() else onPick(value) },
+            modifier = Modifier.padding(top = 16.dp),
+        )
     }
 }
 

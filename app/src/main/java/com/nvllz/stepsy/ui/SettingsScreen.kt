@@ -6,19 +6,12 @@ import com.nvllz.stepsy.util.NotificationChannels
 import com.nvllz.stepsy.service.MotionService
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material3.OutlinedTextField
 import android.content.Context
-import android.app.Activity
 import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import com.nvllz.stepsy.util.TimedPauseManager
-import com.nvllz.stepsy.util.resumeCounting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,27 +20,17 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,8 +39,6 @@ import com.nvllz.stepsy.BuildConfig
 import com.nvllz.stepsy.R
 import com.nvllz.stepsy.service.isPlayServicesAvailable
 import com.nvllz.stepsy.ui.components.ChoiceDialog
-import com.nvllz.stepsy.ui.components.LocalToast
-import com.nvllz.stepsy.ui.components.NumberFieldDialog
 import com.nvllz.stepsy.ui.components.SegmentedSelector
 import com.nvllz.stepsy.ui.components.ScreenHeader
 import com.nvllz.stepsy.ui.components.SectionLabel
@@ -66,61 +47,35 @@ import com.nvllz.stepsy.ui.components.SettingGroup
 import com.nvllz.stepsy.ui.components.SettingRow
 import com.nvllz.stepsy.ui.components.StepsyDialog
 import com.nvllz.stepsy.ui.components.SwitchSetting
-import com.nvllz.stepsy.ui.components.ToastKind
-import com.nvllz.stepsy.ui.components.ToastState
 import com.nvllz.stepsy.util.AppPreferences
 import com.nvllz.stepsy.util.DebugTools
 import com.nvllz.stepsy.util.MockData
 import com.nvllz.stepsy.util.MockEffort
-import com.nvllz.stepsy.util.Util
 import com.nvllz.stepsy.util.Util.UnitSystem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.NumberFormat
-import java.util.Locale
-import kotlin.math.abs
-import kotlin.math.roundToInt
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val storedTheme by prefsState({ AppPreferences.themeFlow() }, { AppPreferences.theme })
-    val storedHeight by prefsState({ AppPreferences.heightFlow() }, { AppPreferences.height })
-    val storedStepLength by prefsState({ AppPreferences.stepLengthFlow() }, { AppPreferences.stepLength })
     val storedUnitSystem by prefsState({ AppPreferences.unitSystemFlow() }, { AppPreferences.unitSystem })
     val storedVehicleFilter by prefsState({ AppPreferences.vehicleFilterEnabledFlow() }, { AppPreferences.vehicleFilterEnabled })
-    val paused by prefsState({ AppPreferences.isPausedFlow() }, { AppPreferences.isPaused })
 
     val imperial = storedUnitSystem == UnitSystem.IMPERIAL
     val hasPlayServices = isPlayServicesAvailable(ctx)
 
-    val heightUnit = if (imperial) "${stringResource(R.string.unit_ft)}/${stringResource(R.string.unit_in)}"
-    else stringResource(R.string.unit_cm)
-    val stepLengthUnit = if (imperial) stringResource(R.string.unit_in) else stringResource(R.string.unit_cm)
-
-    val heightSummary = heightDisplay(storedHeight, imperial, heightUnit)
-    val estimatedStepLength = Util.estimatedStepLengthCm(storedHeight)
-    val stepLengthDefault = abs(storedStepLength - estimatedStepLength) < 0.01f
-    val stepLengthSummary = (if (stepLengthDefault) "~" else "") +
-            stepLengthDisplay(
-                if (stepLengthDefault) estimatedStepLength else storedStepLength,
-                imperial, stepLengthUnit,
-            )
-
     val unitValue = if (imperial) "imperial" else "metric"
     val unitSummary = labelFromEntries(ctx, R.array.unit_system_entries, R.array.unit_system_values, unitValue)
-    val themeSummary = labelFromEntries(ctx, R.array.theme_entries, R.array.theme_values, storedTheme)
-    val aboutSummary = "${stringResource(R.string.about_version)} ${BuildConfig.VERSION_NAME} · GPL-3.0"
 
-    val themeOptions = remember(ctx) { entriesZip(ctx, R.array.theme_entries, R.array.theme_values) }
     val unitSystemOptions = remember(ctx) { entriesZip(ctx, R.array.unit_system_entries, R.array.unit_system_values) }
 
     var activeDialog by remember { mutableStateOf<SettingsDialogState?>(null) }
-    val toast = LocalToast.current
 
     var notificationTick by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) {
@@ -142,16 +97,6 @@ fun SettingsScreen(onBack: () -> Unit) {
         }
         notificationTick++
     }
-    val pauseOptionsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            result.data?.getStringExtra(TileDialogActivity.EXTRA_TOAST_TEXT)?.let { message ->
-                toast.show(message, ToastKind.INFO, ToastState.DURATION_LONG)
-            }
-        }
-    }
-
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).statusBarsPadding(),
     ) {
@@ -162,84 +107,9 @@ fun SettingsScreen(onBack: () -> Unit) {
         ) {
             SetupGapsCard()
 
-            SectionLabel(stringResource(R.string.header_personal_data))
-
-            SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.pref_height),
-                    summary = heightSummary,
-                    icon = R.drawable.ic_height,
-                    onClick = {
-                        activeDialog = if (imperial) SettingsDialogState.HeightImperial
-                        else SettingsDialogState.HeightMetric
-                    },
-                )
-
-                SettingDivider()
-
-                SettingRow(
-                    title = stringResource(R.string.pref_step_length),
-                    summary = stepLengthSummary,
-                    icon = R.drawable.ic_step_length,
-                    onClick = { activeDialog = SettingsDialogState.StepLength },
-                )
-
-            }
-
-            SectionLabel(stringResource(R.string.header_appearance))
-
-            SettingGroup {
-                SettingRow(
-                    title = stringResource(R.string.theme),
-                    summary = themeSummary,
-                    icon = R.drawable.ic_theme,
-                    onClick = null,
-                    trailing = {},
-                )
-                SegmentedSelector(
-                    options = themeOptions,
-                    selected = storedTheme,
-                    onSelect = { chosen ->
-                        scope.launch {
-                            AppPreferences.dataStore.edit { prefs ->
-                                prefs[AppPreferences.PreferenceKeys.THEME] = chosen
-                            }
-                        }
-                    },
-                    iconOf = { value ->
-                        when (value) {
-                            "system" -> R.drawable.ic_theme
-                            "light" -> R.drawable.ic_theme_light
-                            "dark" -> R.drawable.ic_theme_dark
-                            else -> R.drawable.ic_theme
-                        }
-                    },
-                    modifier = Modifier.padding(start = 56.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
-                )
-            }
-
             SectionLabel(stringResource(R.string.header_general))
 
             SettingGroup {
-                SettingRow(
-                    title = stringResource(if (paused) R.string.pref_resume_counting else R.string.pause_step_counting),
-                    summary = if (paused) TimedPauseManager.getRemainingTimeText(ctx) ?: stringResource(R.string.step_counting_paused)
-                    else stringResource(R.string.pref_pause_summary),
-                    icon = if (paused) R.drawable.ic_play else R.drawable.ic_pause,
-                    onClick = {
-                        if (paused) {
-                            resumeCounting(ctx)
-                            toast.show(ctx.getString(R.string.step_counting_resumed), ToastKind.SUCCESS)
-                        } else {
-                            pauseOptionsLauncher.launch(
-                                Intent(ctx, TileDialogActivity::class.java).putExtra(TileDialogActivity.EXTRA_FROM_APP, true)
-                            )
-                        }
-                    },
-                )
-
-                SettingDivider()
-
                 SwitchSetting(
                     title = stringResource(R.string.step_notification_title),
                     summary = stringResource(R.string.step_notification_summary),
@@ -319,72 +189,6 @@ fun SettingsScreen(onBack: () -> Unit) {
     }
 
     when (activeDialog) {
-        SettingsDialogState.HeightMetric -> NumberFieldDialog(
-            title = stringResource(R.string.pref_height),
-            initial = storedHeight.toString(),
-            suffix = heightUnit,
-            isValid = { (it.toIntOrNull() ?: 0) in 1..250 },
-            onConfirm = { input ->
-                activeDialog = null
-                scope.launch {
-                    AppPreferences.dataStore.edit { prefs ->
-                        prefs[AppPreferences.PreferenceKeys.HEIGHT] = input.toInt().toString()
-                    }
-                }
-            },
-            onDismiss = { activeDialog = null },
-        )
-
-        SettingsDialogState.HeightImperial -> HeightImperialDialog(
-            initialCm = storedHeight,
-            onConfirm = { cm ->
-                activeDialog = null
-                scope.launch {
-                    AppPreferences.dataStore.edit { prefs ->
-                        prefs[AppPreferences.PreferenceKeys.HEIGHT] = cm.toString()
-                    }
-                }
-            },
-            onDismiss = { activeDialog = null },
-        )
-
-        SettingsDialogState.StepLength -> {
-            val range = if (imperial) 0.5f..60f else 1f..150f
-            val current = if (imperial) storedStepLength / Util.CM_PER_INCH else storedStepLength
-            NumberFieldDialog(
-                title = stringResource(R.string.pref_step_length),
-                initial = fmtNumber(current),
-                suffix = stepLengthUnit,
-                allowDecimal = true,
-                isValid = { input ->
-                    if (input.isBlank()) {
-                        true
-                    } else {
-                        val parsed = input.replace(',', '.').toFloatOrNull()
-                        parsed != null && parsed in range
-                    }
-                },
-                onConfirm = { input ->
-                    activeDialog = null
-                    if (input.isBlank()) {
-                        scope.launch {
-                            AppPreferences.dataStore.edit { prefs ->
-                                prefs.remove(AppPreferences.PreferenceKeys.STEP_LENGTH)
-                            }
-                        }
-                    } else {
-                        val cm = input.replace(',', '.').toFloat() * if (imperial) Util.CM_PER_INCH else 1f
-                        scope.launch {
-                            AppPreferences.dataStore.edit { prefs ->
-                                prefs[AppPreferences.PreferenceKeys.STEP_LENGTH] = cm
-                            }
-                        }
-                    }
-                },
-                onDismiss = { activeDialog = null },
-            )
-        }
-
         SettingsDialogState.UnitSystem -> ChoiceDialog(
             title = stringResource(R.string.unit_system),
             options = unitSystemOptions,
@@ -488,7 +292,7 @@ private fun ClearDataDialog(
     }
 }
 
-private fun entriesZip(ctx: Context, entriesRes: Int, valuesRes: Int): List<Pair<String, String>> =
+internal fun entriesZip(ctx: Context, entriesRes: Int, valuesRes: Int): List<Pair<String, String>> =
     ctx.resources.getStringArray(valuesRes)
         .zip(ctx.resources.getStringArray(entriesRes)) { value, label -> value to label }
 
@@ -499,122 +303,7 @@ private fun labelFromEntries(ctx: Context, entriesRes: Int, valuesRes: Int, curr
     return if (index >= 0) entries[index] else currentValue
 }
 
-private fun fmtNumber(value: Float): String {
-    val fmt = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
-        maximumFractionDigits = 2
-        minimumFractionDigits = 2
-        isGroupingUsed = false
-    }
-    return fmt.format(value.toDouble())
-}
-
-private fun cmToTotalInches(cm: Int): Int = (cm / Util.CM_PER_INCH).roundToInt()
-
-private fun totalInchesToCm(inches: Int): Int = (inches * Util.CM_PER_INCH).roundToInt()
-
-private fun inchesToFtIn(totalInches: Int): String {
-    val ft = totalInches / 12
-    val ins = totalInches % 12
-    return "${ft}′${ins}″"
-}
-
-private fun heightDisplay(cm: Int, imperial: Boolean, unit: String): String = if (imperial) {
-    inchesToFtIn(cmToTotalInches(cm))
-} else {
-    "$cm $unit"
-}
-
-private fun stepLengthDisplay(cm: Float, imperial: Boolean, unit: String): String =
-    if (imperial) {
-        "${fmtNumber(cm / Util.CM_PER_INCH)} $unit"
-    } else {
-        "${fmtNumber(cm)} $unit"
-    }
-
-@Composable
-private fun HeightImperialDialog(
-    initialCm: Int,
-    onConfirm: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val totalInches = cmToTotalInches(initialCm)
-    var ft by remember { mutableStateOf((totalInches / 12).toString()) }
-    var ins by remember { mutableStateOf((totalInches % 12).toString()) }
-
-    val valid = (ft.toIntOrNull() ?: 0) * 12 + (ins.toIntOrNull() ?: 0) in 12..98
-
-    StepsyDialog(
-        title = stringResource(R.string.pref_height),
-        onDismiss = onDismiss,
-        confirmText = stringResource(android.R.string.ok),
-        onConfirm = {
-            val total = (ft.toIntOrNull() ?: 0) * 12 + (ins.toIntOrNull() ?: 0)
-            onConfirm(totalInchesToCm(total).coerceIn(1, 250))
-        },
-        confirmEnabled = valid,
-        dismissText = stringResource(android.R.string.cancel),
-    ) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            NumberField(
-                value = ft,
-                digitsOnly = { ft = it },
-                modifier = Modifier.weight(1f),
-                focusOnMount = true,
-                suffix = stringResource(R.string.unit_ft),
-            )
-            NumberField(
-                value = ins,
-                digitsOnly = { ins = it },
-                modifier = Modifier.weight(1f),
-                suffix = stringResource(R.string.unit_in),
-            )
-        }
-    }
-}
-
-@Composable
-private fun NumberField(
-    value: String,
-    digitsOnly: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    focusOnMount: Boolean = false,
-    suffix: String? = null,
-) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(focusOnMount) {
-        if (focusOnMount) focus.requestFocus()
-    }
-    var text by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
-    OutlinedTextField(
-        value = text,
-        onValueChange = { next ->
-            val filtered = next.text.filter(Char::isDigit)
-            text = next.copy(text = filtered, selection = TextRange(filtered.length))
-            digitsOnly(filtered)
-        },
-        suffix = suffix?.let { { Text(it) } },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier.then(if (focusOnMount) Modifier.focusRequester(focus) else Modifier),
-    )
-}
-
 private enum class SettingsDialogState {
-    HeightMetric, HeightImperial, StepLength,
     UnitSystem,
     MockData, ClearData,
-}
-
-internal fun bodyHeightText(cm: Int, imperial: Boolean, unit: String): String = heightDisplay(cm, imperial, unit)
-
-internal fun bodyStepLengthText(cm: Float, imperial: Boolean, unit: String): String =
-    stepLengthDisplay(cm, imperial, unit)
-
-@Composable
-internal fun BodyHeightImperialDialog(initialCm: Int, onConfirm: (Int) -> Unit, onDismiss: () -> Unit) {
-    HeightImperialDialog(initialCm, onConfirm, onDismiss)
 }

@@ -4,6 +4,10 @@ import com.nvllz.stepsy.ui.components.Eyebrow
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.FilterChip
 import android.app.Activity
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.datastore.preferences.core.edit
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -158,6 +162,29 @@ internal fun HomeScreen(
 
     val toast = LocalToast.current
 
+    var showTheme by remember { mutableStateOf(false) }
+    var showGoal by remember { mutableStateOf(false) }
+    var showDetails by remember { mutableStateOf(false) }
+    val storedTheme by remember { AppPreferences.themeFlow() }.collectAsStateWithLifecycle(remember { AppPreferences.theme })
+    val pauseOptions = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringExtra(TileDialogActivity.EXTRA_TOAST_TEXT)?.let { message ->
+                toast.show(message, ToastKind.INFO, ToastState.DURATION_LONG)
+            }
+        }
+    }
+    val menu = listOf(
+        if (paused) MenuEntry(R.drawable.ic_play, R.string.pref_resume_counting, onResume)
+        else MenuEntry(R.drawable.ic_pause, R.string.pause_step_counting) {
+            pauseOptions.launch(Intent(ctx, TileDialogActivity::class.java).putExtra(TileDialogActivity.EXTRA_FROM_APP, true))
+        },
+        MenuEntry(R.drawable.ic_target, R.string.daily_goals) { showGoal = true },
+        MenuEntry(R.drawable.ic_height, R.string.header_personal_data) { showDetails = true },
+        MenuEntry(R.drawable.ic_theme, R.string.theme) { showTheme = true },
+        MenuEntry(R.drawable.ic_settings, R.string.settings) { onOpen(SettingsActivity::class.java, null) },
+        MenuEntry(R.drawable.ic_info, R.string.about_stepsy) { onOpen(AboutActivity::class.java, null) },
+    )
+
     fun applyEdit(n: Int) {
         val day = effDay
         if (day == null) {
@@ -196,7 +223,7 @@ internal fun HomeScreen(
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            TopBar(onOpen = onOpen) {
+            TopBar(menu) {
                 PillSelector(
                     options = ranges, selected = range,
                     onLongClick = { showFilterPicker = true },
@@ -407,6 +434,39 @@ internal fun HomeScreen(
         )
     }
 
+    if (showGoal) DailyGoalDialog(onDismiss = { showGoal = false })
+    if (showDetails) PersonalDetailsDialog(onDismiss = { showDetails = false })
+
+    if (showTheme) {
+        // Applies on tap, so the screen behind shows the choice; Done just closes.
+        StepsyDialog(
+            title = stringResource(R.string.theme),
+            onDismiss = { showTheme = false },
+            confirmText = stringResource(R.string.done),
+            onConfirm = { showTheme = false },
+            dismissText = null,
+        ) {
+            SegmentedSelector(
+                options = remember(ctx) { entriesZip(ctx, R.array.theme_entries, R.array.theme_values) },
+                selected = storedTheme,
+                onSelect = { chosen ->
+                    scope.launch {
+                        AppPreferences.dataStore.edit { it[AppPreferences.PreferenceKeys.THEME] = chosen }
+                    }
+                },
+                iconOf = { value ->
+                    when (value) {
+                        "light" -> R.drawable.ic_theme_light
+                        "dark" -> R.drawable.ic_theme_dark
+                        else -> R.drawable.ic_theme
+                    }
+                },
+                iconLabels = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+
     if (showFilterPicker) {
         FilterPickerDialog(
             filters,
@@ -469,7 +529,7 @@ internal fun FilterChipLabel(label: String, on: Boolean, modifier: Modifier = Mo
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun TopBar(
-    onOpen: (Class<out Activity>, Int?) -> Unit,
+    menu: List<MenuEntry>,
     content: @Composable RowScope.() -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
@@ -494,25 +554,19 @@ private fun TopBar(
                     expanded = open,
                     onDismissRequest = { open = false },
                 ) {
-                    listOf(
-                        R.drawable.ic_target to (R.string.daily_goals to DailyGoalsActivity::class.java),
-                        R.drawable.ic_settings to (R.string.settings to SettingsActivity::class.java),
-                        R.drawable.ic_info to (R.string.about_stepsy to AboutActivity::class.java),
-                    ).forEach { (icon, item) ->
-                        val (label, cls) = item
-
+                    menu.forEach { entry ->
                         DropdownMenuItem(
-                            text = { Text(stringResource(label)) },
+                            text = { Text(stringResource(entry.label)) },
                             leadingIcon = {
                                 Icon(
-                                    painterResource(icon),
+                                    painterResource(entry.icon),
                                     null,
                                     Modifier.size(24.dp),
                                 )
                             },
                             onClick = {
                                 open = false
-                                onOpen(cls, null)
+                                entry.onClick()
                             },
                         )
                     }
@@ -521,6 +575,8 @@ private fun TopBar(
         }
     }
 }
+
+private class MenuEntry(val icon: Int, val label: Int, val onClick: () -> Unit)
 
 private val RingSize = 200.dp
 /** The widest a count may be inside the ring: its inner width with some room to spare. */
