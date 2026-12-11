@@ -10,12 +10,14 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +41,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +60,8 @@ fun <T> PillSelector(
     onLongClick: (() -> Unit)? = null,
     chipPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 7.dp),
     alignment: Alignment = Alignment.Center,
+    /** Stretch to the full width, spreading the spare room between the chips; scrolls as usual when they don't fit. */
+    fill: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val idx = options.indexOfFirst { it.first == selected }
@@ -94,6 +99,8 @@ fun <T> PillSelector(
 
     var boxWidth by remember { mutableStateOf(Int.MAX_VALUE) }
     var rowWidth by remember { mutableStateOf(Int.MAX_VALUE) }
+    // Inside the bar's 4 dp padding on either side.
+    val fillWidth = if (fill && boxWidth != Int.MAX_VALUE) with(LocalDensity.current) { boxWidth.toDp() - 8.dp } else 0.dp
     Box(
         modifier.fillMaxWidth().onSizeChanged { boxWidth = it.width },
         contentAlignment = if (rowWidth <= boxWidth) alignment else Alignment.CenterStart,
@@ -107,7 +114,9 @@ fun <T> PillSelector(
                         scheme.secondaryContainer, topLeft = Offset(x.value, 0f), size = Size(w.value, h.value),
                         cornerRadius = CornerRadius(h.value / 2), alpha = visible,
                     )
-                },
+                }
+                .widthIn(min = fillWidth),
+            horizontalArrangement = if (fill) Arrangement.SpaceBetween else Arrangement.Start,
         ) {
             options.forEachIndexed { i, (value, label) ->
                 val active = i == idx

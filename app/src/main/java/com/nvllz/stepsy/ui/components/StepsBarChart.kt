@@ -53,8 +53,8 @@ fun StepsBarChart(
     val axis by animateFloatAsState(targetMax, spring(0.6f, Spring.StiffnessLow), label = "axis")
 
     val onSurface = MaterialTheme.colorScheme.onSurface
-    val pillBase = MaterialTheme.colorScheme.surfaceContainer
-    val pillOverlay = MaterialTheme.colorScheme.surfaceContainerHighest
+    // Same as the panel, so a label's pill only shows where it covers the goal line.
+    val pillColor = MaterialTheme.colorScheme.surfaceContainer
 
     val measurer = rememberTextMeasurer()
     val small = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -84,8 +84,7 @@ fun StepsBarChart(
             val topLeft = Offset(x - 3.dp.toPx(), y)
             val pillSize = Size(layout.size.width + 6.dp.toPx(), layout.size.height.toFloat())
             val corner = CornerRadius(layout.size.height / 2f)
-            drawRoundRect(pillBase, topLeft = topLeft, size = pillSize, cornerRadius = corner)
-            drawRoundRect(pillOverlay, topLeft = topLeft, size = pillSize, cornerRadius = corner)
+            drawRoundRect(pillColor, topLeft = topLeft, size = pillSize, cornerRadius = corner)
             drawText(layout, topLeft = Offset(x, y))
         }
 

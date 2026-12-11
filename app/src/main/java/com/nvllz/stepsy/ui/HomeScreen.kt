@@ -201,8 +201,9 @@ internal fun HomeScreen(
                     options = ranges, selected = range,
                     onLongClick = { showFilterPicker = true },
                     onSelect = { selectRange(it) },
-                    chipPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp),
+                    chipPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
                     alignment = Alignment.CenterStart,
+                    fill = true,
                 )
             }
 
@@ -473,7 +474,7 @@ private fun TopBar(
 ) {
     var open by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp).heightIn(min = 48.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) { Row(content = content) }
