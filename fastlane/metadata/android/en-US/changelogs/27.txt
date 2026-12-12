@@ -1,0 +1,2 @@
+- Every step sends a soft ripple through the goal ring, so you can see it fill while you walk
+- Fixed: the first 6-7 steps of a walk were sometimes not counted after opening the app, at midnight or after a pause

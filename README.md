@@ -21,7 +21,7 @@ Stepmate brings together two step counters, and its name says so: the simplicity
 - **Easy on battery**: counts with the phone's low-power step sensor.
 - **Your history at a glance**: a day, a week, a month, a year or all time, as a bar chart and a calendar. Switching between them keeps the date you're looking at, and you can swipe the chart to earlier periods.
 - **Over time or by weekday**: a month shows its weeks, a year its months and all time its years, each as a daily average. Or see which weekdays you walk most.
-- **Daily goal**: a ring around the step count fills up as you walk, and each day is coloured by how close it came to your goal: red, orange and yellow below it, green when you reach it, then turquoise, blue, purple and magenta up to three times your goal.
+- **Daily goal**: a ring around the step count fills up as you walk, with a soft ripple at every step, and each day is coloured by how close it came to your goal: red, orange and yellow below it, green when you reach it, then turquoise, blue, purple and magenta up to three times your goal.
 - **Notification** with today's step count, if you want one.
 - **Widgets**: today's step count, or the goal ring, each with an optional transparent background and white or black text.
 - **Quick Settings tile** to pause and resume counting.

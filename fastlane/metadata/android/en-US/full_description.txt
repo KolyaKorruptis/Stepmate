@@ -2,7 +2,7 @@
 <ul>
 <li>A day, a week, a month, a year or all time, as a bar chart and a calendar; swipe the chart to earlier periods</li>
 <li>Months, years and all time over time (daily averages per week, month or year) or by weekday</li>
-<li>A daily goal: a ring around the step count fills up as you walk, and each day is coloured by how close it came</li>
+<li>A daily goal: a ring around the step count fills up as you walk, with a soft ripple at every step, and each day is coloured by how close it came</li>
 <li>An optional notification with today's step count</li>
 <li>Home screen widgets for today's steps and the goal ring, with an optional transparent background and white or black text</li>
 <li>A Quick Settings tile to pause and resume counting</li>
