@@ -295,7 +295,7 @@ internal fun HomeScreen(
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                             // Day views only. The ring has a fixed size: counts above four digits may reach past it.
                             Box(Modifier.fillMaxWidth().then(if (ringLive) Modifier.height(RingSize) else Modifier), contentAlignment = Alignment.Center) {
-                                if (ringLive) StepRing(s.steps, goal, 12.dp, Modifier.size(RingSize))
+                                if (ringLive) StepRing(s.steps, goal, 12.dp, Modifier.size(RingSize), pulse = live && isTodayView)
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Eyebrow(headerShown, Modifier.padding(bottom = 4.dp))
                                     // Inside the ring a count wider than four digits shrinks just enough to stay clear of it,
