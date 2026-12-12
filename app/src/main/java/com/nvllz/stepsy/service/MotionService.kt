@@ -154,6 +154,16 @@ internal class MotionService : Service() {
         }
     }
 
+    /**
+     * Forgets the last step counter reading, so the next one only sets the baseline and its steps
+     * are not counted. Only for when the day's total is replaced: a plain refresh (opening Home,
+     * the midnight alarm) must keep it, or each refresh loses the next update's steps (on Samsung
+     * phones up to 7, held back at the start of a walk).
+     */
+    private fun forgetCounterReading() {
+        mLastSteps = -1
+    }
+
     private fun deltaFresh(value: Int): Int {
         if (mLastSteps == -1 || value < mLastSteps) {
             mLastSteps = value
@@ -195,7 +205,6 @@ internal class MotionService : Service() {
             val existingSteps = Database.getInstance(this).getSumSteps(todayStr, todayStr)
 
             mTodaysSteps = existingSteps
-            mLastSteps = -1
 
             mCurrentDate = todayStr
             AppPreferences.date = mCurrentDate
@@ -399,8 +408,8 @@ internal class MotionService : Service() {
                 mTodaysSteps = it.getIntExtra(KEY_STEPS, mTodaysSteps)
                 val dateExtra = it.getStringExtra(KEY_DATE)
                 if (!dateExtra.isNullOrEmpty()) mCurrentDate = dateExtra
-                mLastSteps = -1
                 if (it.hasExtra(KEY_STEPS)) {
+                    forgetCounterReading()
                     mImportHold = false
                 }
                 AppPreferences.steps = mTodaysSteps
@@ -411,7 +420,7 @@ internal class MotionService : Service() {
             if (it.hasExtra("MANUAL_STEP_COUNT_CHANGE")) {
                 val newSteps = it.getIntExtra(KEY_STEPS, mTodaysSteps)
                 mTodaysSteps = newSteps
-                mLastSteps = -1
+                forgetCounterReading()
                 AppPreferences.steps = mTodaysSteps
                 handleStepUpdate(manualStepCountChange = true)
             }
@@ -533,8 +542,6 @@ internal class MotionService : Service() {
         isCountingPaused = false
 
         AppPreferences.isPaused = false
-
-        mLastSteps = -1
 
         mNotificationManager.cancel(pauseNotificationId)
 
