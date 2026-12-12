@@ -1,6 +1,7 @@
 package com.nvllz.stepsy.ui.components
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,10 +59,15 @@ fun StepRing(steps: Int, goal: Int, strokeWidth: Dp, modifier: Modifier = Modifi
     val ripples = remember { mutableStateListOf<Animatable<Float, AnimationVector1D>>() }
     val scope = rememberCoroutineScope()
     var lastSteps by remember { mutableIntStateOf(steps) }
+    var lastRipple by remember { mutableLongStateOf(0L) }
     LaunchedEffect(steps) {
         val grew = pulse && steps > lastSteps
         lastSteps = steps
-        if (grew) {
+        // The step counter sometimes delivers a backlog of updates within milliseconds; spacing ripples
+        // at least half a ripple apart keeps it to two at once (real steps are >= 0.4 s apart).
+        val now = SystemClock.uptimeMillis()
+        if (grew && now - lastRipple >= RIPPLE_MS / 2) {
+            lastRipple = now
             val ripple = Animatable(0f)
             ripples.add(ripple)
             scope.launch {
