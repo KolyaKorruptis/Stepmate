@@ -4,8 +4,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
 /**
- * One flat colour per step count, from red (few steps) to magenta (three times the goal).
- * Bands are fractions of the daily goal; without a goal, 5,000 steps stands in for it.
+ * Colour scale for step counts, from red (few steps) to magenta (three times the goal), blending
+ * smoothly from one colour to the next.
+ * Positions are fractions of the daily goal; without a goal, 5,000 steps stands in for it.
  * Below the goal: red, deep orange, orange, amber, yellow in steps of 20 %.
  * Green means the goal is reached; teal, turquoise and blue follow at 133 %, 167 % and 200 %,
  * purple at 250 % and magenta at 300 %.
@@ -25,8 +26,8 @@ object StepColors {
 
     const val FALLBACK_GOAL = 5_000
 
-    /** Lower bound (fraction of the goal) of each colour band, in ascending order. */
-    private val bands = listOf(
+    /** Where on the scale (fraction of the goal) each colour sits, in ascending order. */
+    private val stops = listOf(
         0f to Red,
         0.2f to DeepOrange,
         0.4f to Orange,
@@ -40,25 +41,24 @@ object StepColors {
         3f to Magenta,
     )
 
-    fun forRatio(ratio: Float): Color = bands.lastOrNull { ratio >= it.first }?.second ?: Red
-
-    /** Smooth version of the scale for the goal ring: each band's colour sits at its lower bound. */
+    /** The colour at [ratio] of the goal, as at the tip of the goal ring. */
     fun blendedForRatio(ratio: Float): Color {
-        val next = bands.indexOfFirst { it.first > ratio }
-        if (next < 0) return bands.last().second
-        if (next == 0) return bands.first().second
-        val (a, ca) = bands[next - 1]
-        val (b, cb) = bands[next]
+        val next = stops.indexOfFirst { it.first > ratio }
+        if (next < 0) return stops.last().second
+        if (next == 0) return stops.first().second
+        val (a, ca) = stops[next - 1]
+        val (b, cb) = stops[next]
         return lerp(ca, cb, (ratio - a) / (b - a))
     }
 
     /** Gradient stops (position within [from, to] mapped to 0..1) of the blended scale. */
     fun blendedStops(from: Float, to: Float): Array<Pair<Float, Color>> {
-        val inner = bands.filter { it.first > from && it.first < to }
+        val inner = stops.filter { it.first > from && it.first < to }
             .map { (it.first - from) / (to - from) to it.second }
         return (listOf(0f to blendedForRatio(from)) + inner + listOf(1f to blendedForRatio(to))).toTypedArray()
     }
 
+    /** One flat colour for a day's [steps]: the colour its goal ring ends in. */
     fun forSteps(steps: Int, goal: Int): Color =
-        forRatio(steps.toFloat() / (if (goal > 0) goal else FALLBACK_GOAL))
+        blendedForRatio(steps.toFloat() / (if (goal > 0) goal else FALLBACK_GOAL))
 }
