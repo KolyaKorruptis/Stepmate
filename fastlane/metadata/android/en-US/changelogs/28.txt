@@ -1,0 +1,3 @@
+- Calendar days have the same colour as the goal ring: a day just short of your goal is now nearly green instead of yellow
+- Uninstalling Stepmate offers to keep your step history (Android 10 and newer)
+- The pause options are all the same size
